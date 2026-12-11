@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -218,11 +217,38 @@ button:disabled {opacity:.5;cursor:not-allowed}
   animation:fade .35s ease both;
 }
 
+.ad-box {
+  background:#0d1930;
+  border:1px dashed #3e5885;
+  border-radius:14px;
+  padding:16px;
+  margin:16px 0;
+}
+
+.ad-row {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  margin-top:8px;
+}
+
+.ad-row input {
+  margin-top:0;
+  flex:1;
+}
+
+.ad-row button {
+  flex:0 0 47px;
+  height:47px;
+  padding:0;
+}
+
 .row {
   display:flex;
   gap:8px;
   align-items:center;
   flex-wrap:wrap;
+  margin-top:10px;
 }
 
 .row>* {flex:1;min-width:0}
@@ -345,34 +371,6 @@ button:disabled {opacity:.5;cursor:not-allowed}
   margin:0 auto 14px;
 }
 
-.overlay {
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:9999;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-  background:#050914f5;
-  backdrop-filter:blur(12px);
-}
-
-.overlay.show {
-  display:flex;
-  animation:fade .4s;
-}
-
-.ad-card {
-  width:100%;
-  max-width:400px;
-  padding:25px;
-  border:1px solid #40516f;
-  border-radius:18px;
-  background:#111a2e;
-  text-align:center;
-  animation:appear .5s;
-}
-
 .ad-button {
   display:block;
   padding:15px;
@@ -383,31 +381,8 @@ button:disabled {opacity:.5;cursor:not-allowed}
   text-decoration:none;
   font-size:13px;
   font-weight:800;
+  text-align:center;
 }
-
-.progress {
-  height:5px;
-  background:#293a58;
-  border-radius:20px;
-  overflow:hidden;
-  margin:15px 0;
-}
-
-.progress div {
-  height:100%;
-  width:0;
-  background:linear-gradient(90deg,#5687ff,#19cb91);
-  transition:width .3s;
-}
-
-.continue {
-  display:none;
-  background:linear-gradient(110deg,#16b98a,#078c78);
-  width:100%;
-  margin-top:12px;
-}
-
-.continue.show {display:block}
 
 @media(max-width:480px) {
   body {padding:12px}
@@ -427,25 +402,6 @@ button:disabled {opacity:.5;cursor:not-allowed}
     Đang kết nối hệ thống...
   </div>
 </main>
-
-<div class="overlay" id="adOverlay">
-  <div class="ad-card">
-    <div class="subtitle">TRỌNG MODS GAMES</div>
-    <h2>Quảng cáo tài trợ</h2>
-    <p class="desc">Mở liên kết quảng cáo và chờ hoàn tất thời gian xác thực.</p>
-
-    <a class="ad-button" id="adVisit" target="_blank" rel="sponsored noopener noreferrer">
-      ↗ XEM QUẢNG CÁO
-    </a>
-
-    <div class="progress"><div id="progressBar"></div></div>
-    <div class="message" id="adCount"></div>
-
-    <button class="continue" id="continueBtn">
-      TIẾP TỤC XÁC THỰC
-    </button>
-  </div>
-</div>
 
 <script type="module">
 
@@ -483,9 +439,6 @@ const db=getFirestore(firebaseApp);
 const app=document.getElementById("app");
 const params=new URLSearchParams(location.search);
 const linkId=params.get("id");
-
-const WAIT_SECONDS=8;
-const $=id=>document.getElementById(id);
 
 function validURL(value){
 try{
@@ -606,6 +559,117 @@ return Array.from(new Uint8Array(bytes))
 .join("");
 }
 
+/* BỘ QUẢN LÝ DANH SÁCH LINK QUẢNG CÁO */
+
+function createAdManager(parent,initialAds=[]){
+const box=document.createElement("div");
+box.className="ad-box";
+
+const title=document.createElement("label");
+title.className="label";
+title.style.marginTop="0";
+title.textContent="LINK QUẢNG CÁO CHE FULL WEB (TÙY CHỌN SỐ LƯỢNG)";
+
+const hint=document.createElement("div");
+hint.className="small";
+hint.textContent="Khách vào trang bấm nút nào cũng sẽ mở 1 link quảng cáo (chỉ 1 lần/lượt vào để không gây khó chịu, tải lại trang sẽ lặp lại). Thêm nhiều link sẽ tự chọn ngẫu nhiên.";
+
+const list=document.createElement("div");
+const inputs=[];
+
+function addAdInput(val=""){
+const row=document.createElement("div");
+row.className="ad-row";
+
+const inp=document.createElement("input");
+inp.type="url";
+inp.placeholder="https://link-quang-cao-...";
+inp.value=val;
+
+const del=document.createElement("button");
+del.type="button";
+del.className="danger";
+del.textContent="✕";
+del.title="Xóa link quảng cáo này";
+del.onclick=()=>{
+const idx=inputs.indexOf(inp);
+if(idx!==-1)inputs.splice(idx,1);
+row.remove();
+};
+
+row.append(inp,del);
+list.appendChild(row);
+inputs.push(inp);
+}
+
+if(initialAds.length){
+initialAds.forEach(u=>addAdInput(u));
+}else{
+addAdInput("");
+}
+
+box.append(title,hint,list);
+button("+ THÊM LINK QUẢNG CÁO","secondary full",()=>addAdInput(""),box);
+parent.appendChild(box);
+
+return {
+getAds(){
+const valid=[];
+inputs.forEach((inp,index)=>{
+const val=inp.value.trim();
+if(!val)return;
+if(!validURL(val)){
+throw Error("Link quảng cáo số "+(index+1)+" không hợp lệ.");
+}
+valid.push(val);
+});
+return valid;
+}
+};
+}
+
+/* LỚP PHỦ QUẢNG CÁO TOÀN TRANG (1 LẦN MỖI LẦN TẢI TRANG) */
+
+function attachFullScreenAd(adsList){
+const old=document.getElementById("fullAdShield");
+if(old)old.remove();
+
+const validAds=(adsList||[]).filter(validURL);
+if(!validAds.length)return;
+
+const chosenAd=validAds[Math.floor(Math.random()*validAds.length)];
+
+const shield=document.createElement("a");
+shield.id="fullAdShield";
+shield.href=chosenAd;
+shield.target="_blank";
+shield.rel="sponsored noopener noreferrer";
+shield.setAttribute("aria-label","Quảng cáo");
+shield.style.cssText=[
+"position:fixed",
+"inset:0",
+"width:100vw",
+"height:100vh",
+"z-index:99999",
+"background:transparent",
+"cursor:pointer",
+"display:block",
+"-webkit-tap-highlight-color:transparent"
+].join(";");
+
+let clicked=false;
+const handleFirstClick=()=>{
+if(clicked)return;
+clicked=true;
+shield.style.pointerEvents="none";
+setTimeout(()=>shield.remove(),60);
+};
+
+shield.addEventListener("click",handleFirstClick);
+shield.addEventListener("auxclick",handleFirstClick);
+document.body.appendChild(shield);
+}
+
 /* TRANG CHỦ */
 
 function renderHome(){
@@ -665,13 +729,15 @@ normal.innerHTML=`LIÊN KẾT THƯỜNG<small>Chuyển hướng hoặc sao chép
 
 const gate=document.createElement("div");
 gate.className="mode-option";
-gate.innerHTML=`XÁC THỰC MẬT KHẨU<small>Quảng cáo và mật khẩu</small>`;
+gate.innerHTML=`XÁC THỰC MẬT KHẨU<small>Video hướng dẫn và mật khẩu</small>`;
 
 modeBox.append(normal,gate);
 area.appendChild(modeBox);
 
 const owner=field("TÊN TRANG","Nhập tên trang của bạn");
 area.appendChild(owner.wrap);
+
+const adManager=createAdManager(area);
 
 const form=document.createElement("div");
 area.appendChild(form);
@@ -756,12 +822,11 @@ button("+ THÊM LIÊN KẾT","secondary full",()=>addRow(),form);
 addRow();
 }else{
 const video=field("LINK VIDEO HƯỚNG DẪN","https://...","url");
-const ad=field("LINK QUẢNG CÁO","https://...","url");
 const target=field("LINK ĐÍCH","https://...","url");
 const password=field("MẬT KHẨU XÁC THỰC","Nhập mật khẩu","password");
 
-form.append(video.wrap,ad.wrap,target.wrap,password.wrap);
-gateFields={video:video.input,ad:ad.input,target:target.input,password:password.input};
+form.append(video.wrap,target.wrap,password.wrap);
+gateFields={video:video.input,target:target.input,password:password.input};
 }
 }
 
@@ -792,9 +857,13 @@ status.textContent="Đang lưu dữ liệu...";
 status.className="message";
 
 try{
+const ads=adManager.getAds();
+
 const data={
 owner:ownerName,
 mode,
+ads,
+ad:ads[0]||"",
 createdAt:serverTimestamp(),
 updatedAt:serverTimestamp()
 };
@@ -819,16 +888,14 @@ data.links=links;
 }else{
 const f=gateFields;
 const video=f.video.value.trim();
-const ad=f.ad.value.trim();
 const target=f.target.value.trim();
 const password=f.password.value;
 
-if(!password||!validURL(video)||!validURL(ad)||!validURL(target)){
+if(!password||!validURL(video)||!validURL(target)){
 throw Error("Vui lòng nhập đủ URL hợp lệ và mật khẩu.");
 }
 
 data.video=video;
-data.ad=ad;
 data.target=target;
 data.passwordHash=await hashPassword(password);
 }
@@ -894,8 +961,10 @@ const title=document.createElement("b");
 title.textContent=data.owner||"Trang không tên";
 card.appendChild(title);
 
+const adCount=Array.isArray(data.ads)?data.ads.length:(validURL(data.ad)?1:0);
+
 card.appendChild(message(
-(data.mode==="gate"?"Xác thực mật khẩu":"Liên kết thường")+" · ID: "+id,
+(data.mode==="gate"?"Xác thực mật khẩu":"Liên kết thường")+" · "+adCount+" quảng cáo · ID: "+id,
 "small"
 ));
 
@@ -948,6 +1017,12 @@ area.appendChild(h);
 
 const owner=field("TÊN TRANG","Tên trang","text",data.owner||"");
 area.appendChild(owner.wrap);
+
+const existingAds=Array.isArray(data.ads)
+?data.ads
+:(validURL(data.ad)?[data.ad]:[]);
+
+const adManager=createAdManager(area,existingAds);
 
 const form=document.createElement("div");
 area.appendChild(form);
@@ -1016,20 +1091,23 @@ addEditRow(x.name||"",x.type||"redirect",x.url||"",x.content||"");
 
 }else{
 const video=field("LINK VIDEO HƯỚNG DẪN","https://...","url",data.video||"");
-const ad=field("LINK QUẢNG CÁO","https://...","url",data.ad||"");
 const target=field("LINK ĐÍCH","https://...","url",data.target||"");
 const password=field("ĐỔI MẬT KHẨU","Để trống nếu giữ mật khẩu cũ","password");
 
-form.append(video.wrap,ad.wrap,target.wrap,password.wrap);
-gateFields={video:video.input,ad:ad.input,target:target.input,password:password.input};
+form.append(video.wrap,target.wrap,password.wrap);
+gateFields={video:video.input,target:target.input,password:password.input};
 }
 
 const save=button("✓ LƯU THAY ĐỔI","success full",async()=>{
 save.disabled=true;
 
 try{
+const ads=adManager.getAds();
+
 const updated={
 owner:owner.input.value.trim(),
+ads,
+ad:ads[0]||"",
 updatedAt:serverTimestamp()
 };
 
@@ -1055,12 +1133,11 @@ updated.links=links;
 }else{
 const f=gateFields;
 
-if(!validURL(f.video.value)||!validURL(f.ad.value)||!validURL(f.target.value)){
+if(!validURL(f.video.value)||!validURL(f.target.value)){
 throw Error("URL không hợp lệ.");
 }
 
 updated.video=f.video.value.trim();
-updated.ad=f.ad.value.trim();
 updated.target=f.target.value.trim();
 
 if(f.password.value){
@@ -1147,46 +1224,6 @@ app.appendChild(list);
 footer();
 }
 
-/* QUẢNG CÁO */
-
-function showAdvertisement(data){
-const overlay=$("adOverlay");
-const visit=$("adVisit");
-const count=$("adCount");
-const next=$("continueBtn");
-const bar=$("progressBar");
-
-visit.href=data.ad;
-overlay.classList.add("show");
-
-let remaining=WAIT_SECONDS;
-next.classList.remove("show");
-next.disabled=true;
-bar.style.width="0%";
-count.textContent="Vui lòng chờ "+remaining+" giây...";
-
-const timer=setInterval(()=>{
-remaining--;
-count.textContent=remaining>0
-?"Vui lòng chờ "+remaining+" giây..."
-:"Đã hoàn tất thời gian chờ.";
-
-bar.style.width=((WAIT_SECONDS-remaining)/WAIT_SECONDS*100)+"%";
-
-if(remaining<=0){
-clearInterval(timer);
-next.classList.add("show");
-next.disabled=false;
-}
-},1000);
-
-next.onclick=()=>{
-clearInterval(timer);
-overlay.classList.remove("show");
-renderGate(data);
-};
-}
-
 /* TRANG XÁC THỰC */
 
 function renderGate(data){
@@ -1271,10 +1308,14 @@ throw Error("Liên kết không tồn tại hoặc đã bị xóa.");
 }
 
 const data=snap.data();
+const adsList=Array.isArray(data.ads)&&data.ads.length
+?data.ads
+:(validURL(data.ad)?[data.ad]:[]);
 
 if(data.mode==="normal"){
 if(!Array.isArray(data.links))throw Error("Dữ liệu không hợp lệ.");
 renderDirect(data);
+attachFullScreenAd(adsList);
 return;
 }
 
@@ -1282,13 +1323,13 @@ if(
 data.mode!=="gate"||
 !data.passwordHash||
 !validURL(data.target)||
-!validURL(data.video)||
-!validURL(data.ad)
+!validURL(data.video)
 ){
 throw Error("Dữ liệu xác thực không hợp lệ.");
 }
 
-showAdvertisement(data);
+renderGate(data);
+attachFullScreenAd(adsList);
 
 }catch(e){
 app.innerHTML="";

@@ -116,14 +116,6 @@ h2 {
   margin:6px 0;
 }
 
-.desc {
-  text-align:center;
-  color:var(--muted);
-  font-size:12.5px;
-  line-height:1.7;
-  margin-bottom:18px;
-}
-
 .label {
   display:block;
   color:#cbd5e1;
@@ -378,7 +370,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   margin:0 auto 14px;
 }
 
-/* PREVIEW POPUP MODAL */
 .modal-backdrop {
   position:fixed;
   inset:0;
@@ -461,7 +452,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* GIỮ NGUYÊN FIREBASE CŨ */
+/* CẤU HÌNH FIREBASE */
 const firebaseConfig={
   apiKey:"AIzaSyDDCFAzI1OlCGKYQJVgy21X_pLlUqvjrU",
   authDomain:"linkgate-ultra.firebaseapp.com",
@@ -484,10 +475,14 @@ const DEFAULT_NOTICE={
   btnUrl:""
 };
 
-/* TỰ ĐỘNG TÍNH ĐƯỜNG DẪN TRANG KHÁCH (INDEX.HTML) */
+/* TỰ ĐỘNG NHẬN DIỆN ĐƯỜNG DẪN TRANG KHÁCH (INDEX.HTML) */
 function defaultPublicBase(){
+  const href=location.href;
+  if(href.includes("huynhphuoctrong10-dot/link")){
+    return "https://huynhphuoctrong10-dot.github.io/link/";
+  }
   if(location.protocol==="file:"){
-    return location.href.split("?")[0].replace(/[^/]+$/,"index.html");
+    return href.split("?")[0].replace(/[^/]+$/,"index.html");
   }
   const cleanPath=location.pathname.replace(/[^/]*$/,"");
   return location.origin+cleanPath;
@@ -699,12 +694,11 @@ function showPreviewModal(notice){
 function renderHome(){
   header();
 
-  /* Cấu hình đường dẫn trang công khai index.html */
   const domainBox=document.createElement("div");
   domainBox.className="domain-bar";
   const dField=field(
     "ĐƯỜNG DẪN TRANG KHÁCH (INDEX.HTML)",
-    "https://ten-web-cua-ban.com/",
+    "https://huynhphuoctrong10-dot.github.io/link/",
     "url",
     getPublicBase()
   );
@@ -717,7 +711,7 @@ function renderHome(){
   const dHint=document.createElement("div");
   dHint.className="small";
   dHint.style.marginBottom="0";
-  dHint.textContent="Link tạo ra sẽ tự động gắn vào đường dẫn trang khách này để không bao giờ lộ link trang Admin.";
+  dHint.textContent="Link tạo ra sẽ tự động gắn vào đường dẫn trang khách này để không bao giờ lộ link Admin.";
   domainBox.append(dField.wrap,dHint);
   app.appendChild(domainBox);
 

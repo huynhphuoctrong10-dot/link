@@ -433,769 +433,849 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 <main class="container" id="app">
   <div style="text-align:center;padding:42px 20px">
     <div class="spinner"></div>
-    <p class="message">Đang khởi động bảng quản trị...</p>
+    <p class="message" id="bootMsg">Đang khởi động bảng quản trị...</p>
   </div>
 </main>
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getFirestore,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-/* CẤU HÌNH FIREBASE */
-const firebaseConfig={
-  apiKey:"AIzaSyDDCFAzI1OlCGKYQJVgy21X_pLlUqvjrU",
-  authDomain:"linkgate-ultra.firebaseapp.com",
-  projectId:"linkgate-ultra",
-  storageBucket:"linkgate-ultra.firebasestorage.app",
-  messagingSenderId:"546664473422",
-  appId:"1:546664473422:web:1d99450a6bb014317a341f",
-  measurementId:"G-EB6NFMLMXL"
-};
-const firebaseApp=initializeApp(firebaseConfig);
-const db=getFirestore(firebaseApp);
-const app=document.getElementById("app");
-
-const NOTICE_DOC_ID="__admin_notice__";
-const DEFAULT_NOTICE={
-  enabled:true,
-  title:"ỦNG HỘ TRỌNG MODS GAMES ❤️",
-  message:"Hãy đăng ký kênh và like video giúp ad có thêm động lực ra video nhé!",
-  btnText:"▶ ĐĂNG KÝ KÊNH NGAY",
-  btnUrl:""
-};
-
-/* TỰ ĐỘNG NHẬN DIỆN ĐƯỜNG DẪN TRANG KHÁCH (INDEX.HTML) */
-function defaultPublicBase(){
-  const href=location.href;
-  if(href.includes("huynhphuoctrong10-dot/link")){
-    return "https://huynhphuoctrong10-dot.github.io/link/";
-  }
-  if(location.protocol==="file:"){
-    return href.split("?")[0].replace(/[^/]+$/,"index.html");
-  }
-  const cleanPath=location.pathname.replace(/[^/]*$/,"");
-  return location.origin+cleanPath;
-}
-
-function getPublicBase(){
-  try{
-    const saved=localStorage.getItem("tmg_public_base");
-    if(saved&&saved.trim())return saved.trim();
-  }catch{}
-  return defaultPublicBase();
-}
-
-function buildShareUrl(id){
-  const base=getPublicBase();
-  const sep=base.includes("?")?"&":"?";
-  return base+sep+"id="+id;
-}
-
-function validURL(value){
-  try{
-    const u=new URL(value);
-    return u.protocol==="https:"||u.protocol==="http:";
-  }catch{return false}
-}
-
-function message(text,type="message"){
-  const p=document.createElement("p");
-  p.className=type;
-  p.textContent=text;
-  return p;
-}
-
-function field(label,placeholder,type="text",value=""){
-  const wrap=document.createElement("div");
-  const l=document.createElement("label");
-  l.className="label";
-  l.textContent=label;
-  const input=document.createElement("input");
-  input.type=type;
-  input.placeholder=placeholder;
-  input.value=value;
-  wrap.append(l,input);
-  return {wrap,input};
-}
-
-function textField(label,placeholder,value=""){
-  const wrap=document.createElement("div");
-  const l=document.createElement("label");
-  l.className="label";
-  l.textContent=label;
-  const input=document.createElement("textarea");
-  input.placeholder=placeholder;
-  input.value=value;
-  wrap.append(l,input);
-  return {wrap,input};
-}
-
-function button(text,cls,callback,parent=app){
-  const b=document.createElement("button");
-  b.type="button";
-  b.className=cls;
-  b.textContent=text;
-  b.onclick=callback;
-  parent.appendChild(b);
-  return b;
-}
-
-async function copyText(value){
-  const text=String(value??"");
-  if(!text)return false;
-  if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
-    try{
-      await navigator.clipboard.writeText(text);
-      return true;
-    }catch{}
-  }
-  try{
-    const area=document.createElement("textarea");
-    area.value=text;
-    area.setAttribute("readonly","");
-    area.style.cssText="position:fixed;top:50%;left:50%;width:2px;height:2px;opacity:0;font-size:16px";
-    document.body.appendChild(area);
-    area.focus({preventScroll:true});
-    area.select();
-    area.setSelectionRange(0,text.length);
-    const ok=document.execCommand("copy");
-    area.remove();
-    return ok;
-  }catch{
-    return false;
-  }
-}
-
-function header(){
-  app.innerHTML=`
-    <div class="header-wrap">
-      <div class="brand-badge">🛡️ PRIVATE ADMIN CONSOLE</div>
-      <div class="logo">HUỲNH PHƯỚC TRỌNG</div>
-      <div class="subtitle">TRỌNG MODS GAMES</div>
-    </div>
-  `;
-}
-
-function footer(){
-  const f=document.createElement("div");
-  f.className="footer";
-  f.innerHTML=`
-    <div style="font-size:12px;font-weight:800;color:#93c5fd;margin-bottom:4px;letter-spacing:1px">
-      TRỌNG MODS GAMES • ADMIN PANEL
-    </div>
-    <div>© 2026 HUỲNH PHƯỚC TRỌNG • TÁCH BIỆT BẢO MẬT</div>
-  `;
-  app.appendChild(f);
-}
-
-function errorText(e){
-  const errors={
-    "permission-denied":"Firestore chưa cấp quyền. Hãy kiểm tra Firestore Rules.",
-    "unavailable":"Firebase không phản hồi. Kiểm tra kết nối Internet.",
-    "not-found":"Dữ liệu không tồn tại.",
-    "failed-precondition":"Firestore chưa được cấu hình đúng."
-  };
-  return errors[e.code]||e.message||"Đã xảy ra lỗi.";
-}
-
-async function hashPassword(value){
-  const bytes=await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value)
-  );
-  return Array.from(new Uint8Array(bytes))
-    .map(x=>x.toString(16).padStart(2,"0"))
-    .join("");
-}
-
-async function getNoticeConfig(){
-  try{
-    const snap=await getDoc(doc(db,"links",NOTICE_DOC_ID));
-    if(snap.exists()){
-      const d=snap.data();
-      return {
-        enabled:d.enabled!==false,
-        title:d.title||DEFAULT_NOTICE.title,
-        message:d.message||DEFAULT_NOTICE.message,
-        btnText:d.btnText||DEFAULT_NOTICE.btnText,
-        btnUrl:d.btnUrl||""
-      };
+<script>
+window.__adminBooted = false;
+setTimeout(function(){
+  if(!window.__adminBooted){
+    var m = document.getElementById("bootMsg");
+    if(m){
+      m.innerHTML = '<span style="color:#fb7185;font-weight:700">Không thể tải thư viện kết nối Firebase.</span><br><br>Hãy kiểm tra kết nối mạng hoặc thử mở bằng trình duyệt Chrome / Cốc Cốc.';
     }
-  }catch{}
-  return {...DEFAULT_NOTICE};
-}
+  }
+}, 7000);
+</script>
 
-function showPreviewModal(notice){
-  const old=document.getElementById("tmgNoticeModal");
-  if(old)old.remove();
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  const backdrop=document.createElement("div");
-  backdrop.id="tmgNoticeModal";
-  backdrop.className="modal-backdrop";
+<script>
+(function(){
+  const app = document.getElementById("app");
 
-  const box=document.createElement("div");
-  box.className="modal-box";
-
-  const icon=document.createElement("div");
-  icon.className="modal-icon";
-  icon.textContent="❤️";
-  box.appendChild(icon);
-
-  const title=document.createElement("div");
-  title.className="modal-title";
-  title.textContent=notice.title||DEFAULT_NOTICE.title;
-  box.appendChild(title);
-
-  const msg=document.createElement("div");
-  msg.className="modal-msg";
-  msg.textContent=notice.message||DEFAULT_NOTICE.message;
-  box.appendChild(msg);
-
-  const actions=document.createElement("div");
-  actions.className="modal-actions";
-
-  if(validURL(notice.btnUrl)){
-    const subBtn=document.createElement("a");
-    subBtn.href=notice.btnUrl;
-    subBtn.target="_blank";
-    subBtn.rel="noopener noreferrer";
-    subBtn.className="action-btn yt-btn";
-    subBtn.textContent=notice.btnText||"▶ ĐĂNG KÝ KÊNH NGAY";
-    actions.appendChild(subBtn);
+  function showFatal(msg){
+    window.__adminBooted = true;
+    app.innerHTML = `
+      <div class="header-wrap">
+        <div class="brand-badge">🛡️ PRIVATE ADMIN CONSOLE</div>
+        <div class="logo">HUỲNH PHƯỚC TRỌNG</div>
+        <div class="subtitle">TRỌNG MODS GAMES</div>
+      </div>
+      <div class="card" style="text-align:center">
+        <p class="message error">${msg}</p>
+        <button type="button" class="primary full" onclick="location.reload()">↻ TẢI LẠI TRANG</button>
+      </div>
+    `;
   }
 
-  const closeBtn=document.createElement("button");
-  closeBtn.type="button";
-  closeBtn.className="primary";
-  closeBtn.textContent="ĐÃ HIỂU • TIẾP TỤC";
-  closeBtn.onclick=()=>backdrop.remove();
-  actions.appendChild(closeBtn);
-
-  box.appendChild(actions);
-  backdrop.appendChild(box);
-  backdrop.addEventListener("click",(e)=>{
-    if(e.target===backdrop)backdrop.remove();
-  });
-  document.body.appendChild(backdrop);
-}
-
-/* GIAO DIỆN CHÍNH ADMIN */
-function renderHome(){
-  header();
-
-  const domainBox=document.createElement("div");
-  domainBox.className="domain-bar";
-  const dField=field(
-    "ĐƯỜNG DẪN TRANG KHÁCH (INDEX.HTML)",
-    "https://huynhphuoctrong10-dot.github.io/link/",
-    "url",
-    getPublicBase()
-  );
-  dField.wrap.querySelector(".label").style.marginTop="0";
-  dField.input.addEventListener("input",()=>{
-    try{
-      localStorage.setItem("tmg_public_base",dField.input.value.trim());
-    }catch{}
-  });
-  const dHint=document.createElement("div");
-  dHint.className="small";
-  dHint.style.marginBottom="0";
-  dHint.textContent="Link tạo ra sẽ tự động gắn vào đường dẫn trang khách này để không bao giờ lộ link Admin.";
-  domainBox.append(dField.wrap,dHint);
-  app.appendChild(domainBox);
-
-  const tabs=document.createElement("div");
-  tabs.className="tabs";
-  const create=document.createElement("button");
-  create.className="tab active";
-  create.textContent="✦ TẠO LINK";
-  const noticeTab=document.createElement("button");
-  noticeTab.className="tab";
-  noticeTab.textContent="🔔 THÔNG BÁO";
-  const history=document.createElement("button");
-  history.className="tab";
-  history.textContent="▤ LỊCH SỬ";
-  tabs.append(create,noticeTab,history);
-  app.appendChild(tabs);
-
-  const area=document.createElement("div");
-  app.appendChild(area);
-
-  function switchTab(mode){
-    create.classList.toggle("active",mode==="create");
-    noticeTab.classList.toggle("active",mode==="notice");
-    history.classList.toggle("active",mode==="history");
-    if(mode==="create")renderCreator(area);
-    else if(mode==="notice")renderNoticeSettings(area);
-    else renderHistory(area);
-  }
-  create.onclick=()=>switchTab("create");
-  noticeTab.onclick=()=>switchTab("notice");
-  history.onclick=()=>switchTab("history");
-
-  renderCreator(area);
-  footer();
-}
-
-/* TAB CÀI ĐẶT BẢNG THÔNG BÁO */
-async function renderNoticeSettings(area){
-  area.innerHTML=`<div class="spinner"></div><p class="message">Đang tải cấu hình bảng thông báo...</p>`;
-  const current=await getNoticeConfig();
-  area.innerHTML="";
-
-  const card=document.createElement("div");
-  card.className="card";
-
-  const note=document.createElement("div");
-  note.className="note";
-  note.textContent="Bảng thông báo này sẽ tự động hiện lên ngay khi khách mới vào Link Tải hoặc Link Sao Chép. Trang Mật Khẩu sẽ không hiện bảng này.";
-  card.appendChild(note);
-
-  const swRow=document.createElement("div");
-  swRow.className="switch-row";
-  const swLabel=document.createElement("span");
-  swLabel.textContent="Bật bảng thông báo khi khách mới vào link";
-  const swWrap=document.createElement("label");
-  swWrap.className="switch";
-  const swInput=document.createElement("input");
-  swInput.type="checkbox";
-  swInput.checked=current.enabled;
-  const swSlider=document.createElement("span");
-  swSlider.className="slider";
-  swWrap.append(swInput,swSlider);
-  swRow.append(swLabel,swWrap);
-  card.appendChild(swRow);
-
-  const titleField=field("TIÊU ĐỀ BẢNG THÔNG BÁO","Nhập tiêu đề...","text",current.title);
-  const msgField=textField("NỘI DUNG LỜI NHẮN","Nhập lời nhắn gửi tới người dùng...",current.message);
-  const btnTextField=field("TÊN NÚT KÊNH / VIDEO (TÙY CHỌN)","VD: ▶ ĐĂNG KÝ KÊNH NGAY","text",current.btnText);
-  const btnUrlField=field("LINK KÊNH YOUTUBE / TIKTOK / VIDEO (TÙY CHỌN)","https://youtube.com/@...","url",current.btnUrl);
-
-  card.append(titleField.wrap,msgField.wrap,btnTextField.wrap,btnUrlField.wrap);
-
-  const status=message("");
-  card.appendChild(status);
-
-  const row=document.createElement("div");
-  row.className="row";
-
-  button("👁 XEM THỬ BẢNG","secondary",()=>{
-    showPreviewModal({
-      enabled:swInput.checked,
-      title:titleField.input.value.trim()||DEFAULT_NOTICE.title,
-      message:msgField.input.value.trim()||DEFAULT_NOTICE.message,
-      btnText:btnTextField.input.value.trim()||DEFAULT_NOTICE.btnText,
-      btnUrl:btnUrlField.input.value.trim()
-    });
-  },row);
-
-  const saveBtn=button("✓ LƯU THÔNG BÁO","success",async()=>{
-    const urlVal=btnUrlField.input.value.trim();
-    if(urlVal&&!validURL(urlVal)){
-      status.textContent="Link kênh/video không hợp lệ (cần bắt đầu bằng https://).";
-      status.className="message error";
+  try {
+    if(typeof firebase === "undefined"){
+      showFatal("Không tải được Firebase SDK. Vui lòng kiểm tra kết nối Internet và thử lại.");
       return;
     }
-    const msgVal=msgField.input.value.trim();
-    if(!msgVal){
-      status.textContent="Nội dung lời nhắn không được để trống.";
-      status.className="message error";
-      return;
-    }
-    saveBtn.disabled=true;
-    status.textContent="Đang lưu cấu hình...";
-    status.className="message";
-    try{
-      await setDoc(doc(db,"links",NOTICE_DOC_ID),{
-        isSystemNotice:true,
-        enabled:swInput.checked,
-        title:titleField.input.value.trim()||DEFAULT_NOTICE.title,
-        message:msgVal,
-        btnText:btnTextField.input.value.trim()||DEFAULT_NOTICE.btnText,
-        btnUrl:urlVal,
-        updatedAt:serverTimestamp()
-      });
-      status.textContent="✓ Đã lưu bảng thông báo thành công!";
-      status.className="message ok";
-    }catch(e){
-      status.textContent=errorText(e);
-      status.className="message error";
-    }finally{
-      saveBtn.disabled=false;
-    }
-  },row);
 
-  card.appendChild(row);
-  area.appendChild(card);
-}
-
-/* TAB TẠO LINK */
-function renderCreator(area){
-  area.innerHTML="";
-  const modeBox=document.createElement("div");
-  modeBox.className="mode-box";
-  const normal=document.createElement("div");
-  normal.className="mode-option active";
-  normal.innerHTML=`LINK TẢI / SAO CHÉP<small>Hiện bảng thông báo khi mới vào</small>`;
-  const gate=document.createElement("div");
-  gate.className="mode-option";
-  gate.innerHTML=`XÁC THỰC MẬT KHẨU<small>Không hiện bảng thông báo</small>`;
-  modeBox.append(normal,gate);
-  area.appendChild(modeBox);
-
-  const owner=field("TÊN TRANG","Nhập tên trang của bạn");
-  area.appendChild(owner.wrap);
-  const form=document.createElement("div");
-  area.appendChild(form);
-  const status=message("");
-  area.appendChild(status);
-  const result=document.createElement("div");
-  result.className="result";
-  area.appendChild(result);
-
-  let mode="normal";
-  let rows=[];
-  let gateFields=null;
-
-  function addRow(name="",type="redirect",url="",content=""){
-    const card=document.createElement("div");
-    card.className="card";
-    const n=field("TÊN HIỂN THỊ","Nhập tên nút tải hoặc tên mục","text",name);
-
-    const typeWrap=document.createElement("div");
-    const label=document.createElement("label");
-    label.className="label";
-    label.textContent="KIỂU HIỂN THỊ";
-    const select=document.createElement("select");
-    [
-      {value:"redirect",text:"Chuyển hướng đến liên kết tải"},
-      {value:"text",text:"Hiển thị văn bản / script để sao chép"}
-    ].forEach(x=>{
-      const o=document.createElement("option");
-      o.value=x.value;
-      o.textContent=x.text;
-      select.appendChild(o);
-    });
-    select.value=type;
-    typeWrap.append(label,select);
-
-    const urlField=field("URL ĐÍCH","https://...","url",url);
-    const contentField=textField("VĂN BẢN CẦN SAO CHÉP","Dán nội dung văn bản hoặc script...",content);
-    const remove=document.createElement("button");
-    remove.className="danger full";
-    remove.textContent="✕ XÓA MỤC NÀY";
-
-    function updateVisibility(){
-      urlField.wrap.style.display=select.value==="redirect"?"block":"none";
-      contentField.wrap.style.display=select.value==="text"?"block":"none";
-    }
-    select.onchange=updateVisibility;
-    updateVisibility();
-
-    const item={
-      name:n.input,
-      type:select,
-      url:urlField.input,
-      content:contentField.input,
-      card
-    };
-    remove.onclick=()=>{
-      rows=rows.filter(x=>x!==item);
-      card.remove();
+    const firebaseConfig = {
+      apiKey: "AIzaSyDDCFAzI1OlCGKYQJVgy21X_pLlUqvjrU",
+      authDomain: "linkgate-ultra.firebaseapp.com",
+      projectId: "linkgate-ultra",
+      storageBucket: "linkgate-ultra.firebasestorage.app",
+      messagingSenderId: "546664473422",
+      appId: "1:546664473422:web:1d99450a6bb014317a341f",
+      measurementId: "G-EB6NFMLMXL"
     };
 
-    card.append(n.wrap,typeWrap,urlField.wrap,contentField.wrap,remove);
-    form.appendChild(card);
-    rows.push(item);
-  }
-
-  function renderForm(){
-    form.innerHTML="";
-    rows=[];
-    gateFields=null;
-    if(mode==="normal"){
-      button("+ THÊM MỤC MỚI","secondary full",()=>addRow(),form);
-      addRow();
-    }else{
-      const video=field("LINK VIDEO HƯỚNG DẪN","https://...","url");
-      const target=field("LINK ĐÍCH","https://...","url");
-      const password=field("MẬT KHẨU XÁC THỰC","Nhập mật khẩu","password");
-      form.append(video.wrap,target.wrap,password.wrap);
-      gateFields={video:video.input,target:target.input,password:password.input};
+    if(!firebase.apps.length){
+      firebase.initializeApp(firebaseConfig);
     }
-  }
+    const db = firebase.firestore();
 
-  function changeMode(value){
-    mode=value;
-    normal.classList.toggle("active",value==="normal");
-    gate.classList.toggle("active",value==="gate");
-    status.textContent="";
-    result.style.display="none";
-    renderForm();
-  }
-  normal.onclick=()=>changeMode("normal");
-  gate.onclick=()=>changeMode("gate");
-  renderForm();
+    const NOTICE_DOC_ID = "__admin_notice__";
+    const DEFAULT_NOTICE = {
+      enabled: true,
+      title: "ỦNG HỘ TRỌNG MODS GAMES ❤️",
+      message: "Hãy đăng ký kênh và like video giúp ad có thêm động lực ra video nhé!",
+      btnText: "▶ ĐĂNG KÝ KÊNH NGAY",
+      btnUrl: ""
+    };
 
-  const save=button("✦ TẠO LIÊN KẾT NGAY","primary full",async()=>{
-    const ownerName=owner.input.value.trim();
-    if(!ownerName){
-      status.textContent="Vui lòng nhập tên trang.";
-      status.className="message error";
-      return;
+    function defaultPublicBase(){
+      const href = location.href;
+      if(href.includes("huynhphuoctrong10-dot/link") || href.includes("huynhphuoctrong10-dot.github.io/link")){
+        return "https://huynhphuoctrong10-dot.github.io/link/";
+      }
+      if(location.protocol === "file:"){
+        return href.split("?")[0].replace(/[^/]+$/, "index.html");
+      }
+      const cleanPath = location.pathname.replace(/[^/]*$/, "");
+      return location.origin + cleanPath;
     }
-    save.disabled=true;
-    status.textContent="Đang lưu dữ liệu...";
-    status.className="message";
-    try{
-      const data={
-        owner:ownerName,
-        mode,
-        createdAt:serverTimestamp(),
-        updatedAt:serverTimestamp()
+
+    function getPublicBase(){
+      try {
+        const saved = localStorage.getItem("tmg_public_base");
+        if(saved && saved.trim()) return saved.trim();
+      } catch(e) {}
+      return defaultPublicBase();
+    }
+
+    function buildShareUrl(id){
+      const base = getPublicBase();
+      const sep = base.includes("?") ? "&" : "?";
+      return base + sep + "id=" + id;
+    }
+
+    function validURL(value){
+      try {
+        const u = new URL(value);
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch(e) { return false; }
+    }
+
+    function message(text, type = "message"){
+      const p = document.createElement("p");
+      p.className = type;
+      p.textContent = text;
+      return p;
+    }
+
+    function field(label, placeholder, type = "text", value = ""){
+      const wrap = document.createElement("div");
+      const l = document.createElement("label");
+      l.className = "label";
+      l.textContent = label;
+      const input = document.createElement("input");
+      input.type = type;
+      input.placeholder = placeholder;
+      input.value = value;
+      wrap.append(l, input);
+      return { wrap, input };
+    }
+
+    function textField(label, placeholder, value = ""){
+      const wrap = document.createElement("div");
+      const l = document.createElement("label");
+      l.className = "label";
+      l.textContent = label;
+      const input = document.createElement("textarea");
+      input.placeholder = placeholder;
+      input.value = value;
+      wrap.append(l, input);
+      return { wrap, input };
+    }
+
+    function button(text, cls, callback, parent = app){
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = cls;
+      b.textContent = text;
+      b.onclick = callback;
+      parent.appendChild(b);
+      return b;
+    }
+
+    async function copyText(value){
+      const text = String(value ?? "");
+      if(!text) return false;
+      if(navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch(e) {}
+      }
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;top:50%;left:50%;width:2px;height:2px;opacity:0;font-size:16px";
+        document.body.appendChild(area);
+        area.focus({ preventScroll: true });
+        area.select();
+        area.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        area.remove();
+        return ok;
+      } catch(e) {
+        return false;
+      }
+    }
+
+    function header(){
+      app.innerHTML = `
+        <div class="header-wrap">
+          <div class="brand-badge">🛡️ PRIVATE ADMIN CONSOLE</div>
+          <div class="logo">HUỲNH PHƯỚC TRỌNG</div>
+          <div class="subtitle">TRỌNG MODS GAMES</div>
+        </div>
+      `;
+    }
+
+    function footer(){
+      const f = document.createElement("div");
+      f.className = "footer";
+      f.innerHTML = `
+        <div style="font-size:12px;font-weight:800;color:#93c5fd;margin-bottom:4px;letter-spacing:1px">
+          TRỌNG MODS GAMES • ADMIN PANEL
+        </div>
+        <div>© 2026 HUỲNH PHƯỚC TRỌNG • TÁCH BIỆT BẢO MẬT</div>
+      `;
+      app.appendChild(f);
+    }
+
+    function errorText(e){
+      const errors = {
+        "permission-denied": "Firestore chưa cấp quyền. Hãy kiểm tra Firestore Rules.",
+        "unavailable": "Firebase không phản hồi. Kiểm tra kết nối Internet.",
+        "not-found": "Dữ liệu không tồn tại.",
+        "failed-precondition": "Firestore chưa được cấu hình đúng."
       };
-      if(mode==="normal"){
-        const links=rows.map(x=>({
-          name:x.name.value.trim(),
-          type:x.type.value,
-          url:x.url.value.trim(),
-          content:x.content.value
-        }));
-        if(!links.length)throw Error("Hãy thêm ít nhất một mục.");
-        for(const x of links){
-          if(!x.name)throw Error("Tên hiển thị không được để trống.");
-          if(x.type==="redirect"&&!validURL(x.url))throw Error("URL chuyển hướng không hợp lệ.");
-          if(x.type==="text"&&!x.content.trim())throw Error("Vui lòng nhập văn bản cần sao chép.");
+      return (e && errors[e.code]) || (e && e.message) || "Đã xảy ra lỗi.";
+    }
+
+    async function hashPassword(value){
+      if(window.crypto && crypto.subtle){
+        const bytes = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(value)
+        );
+        return Array.from(new Uint8Array(bytes))
+          .map(x => x.toString(16).padStart(2, "0"))
+          .join("");
+      }
+      function rightRotate(v, a){ return (v >>> a) | (v << (32 - a)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32);
+      let result = "", words = [];
+      const utf8 = unescape(encodeURIComponent(value));
+      const asciiBitLength = utf8.length * 8;
+      const hash = [], k = [];
+      let primeCounter = 0, isComposite = {};
+      for(let candidate = 2; primeCounter < 64; candidate++){
+        if(!isComposite[candidate]){
+          for(let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
         }
-        data.links=links;
-      }else{
-        const f=gateFields;
-        const video=f.video.value.trim();
-        const target=f.target.value.trim();
-        const password=f.password.value;
-        if(!password||!validURL(video)||!validURL(target)){
-          throw Error("Vui lòng nhập đủ URL hợp lệ và mật khẩu.");
+      }
+      let str = utf8 + "\x80";
+      while(str.length % 64 - 56) str += "\x00";
+      for(let i = 0; i < str.length; i++){
+        const j = str.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for(let j = 0; j < words.length;){
+        const w = words.slice(j, j += 16);
+        const oldHash = hash.slice(0);
+        for(let i = 0; i < 64; i++){
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ ((~e) & hash[6])) +
+            k[i] +
+            (w[i] = (i < 16) ? w[i] : (
+              w[i - 16] +
+              (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+              w[i - 7] +
+              (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
         }
-        data.video=video;
-        data.target=target;
-        data.passwordHash=await hashPassword(password);
+        for(let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for(let i = 0; i < 8; i++){
+        for(let j = 3; j + 1; j--){
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? "0" : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function getNoticeConfig(){
+      try {
+        const snap = await db.collection("links").doc(NOTICE_DOC_ID).get();
+        if(snap.exists){
+          const d = snap.data();
+          return {
+            enabled: d.enabled !== false,
+            title: d.title || DEFAULT_NOTICE.title,
+            message: d.message || DEFAULT_NOTICE.message,
+            btnText: d.btnText || DEFAULT_NOTICE.btnText,
+            btnUrl: d.btnUrl || ""
+          };
+        }
+      } catch(e) {}
+      return Object.assign({}, DEFAULT_NOTICE);
+    }
+
+    function showPreviewModal(notice){
+      const old = document.getElementById("tmgNoticeModal");
+      if(old) old.remove();
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "tmgNoticeModal";
+      backdrop.className = "modal-backdrop";
+
+      const box = document.createElement("div");
+      box.className = "modal-box";
+
+      const icon = document.createElement("div");
+      icon.className = "modal-icon";
+      icon.textContent = "❤️";
+      box.appendChild(icon);
+
+      const title = document.createElement("div");
+      title.className = "modal-title";
+      title.textContent = notice.title || DEFAULT_NOTICE.title;
+      box.appendChild(title);
+
+      const msg = document.createElement("div");
+      msg.className = "modal-msg";
+      msg.textContent = notice.message || DEFAULT_NOTICE.message;
+      box.appendChild(msg);
+
+      const actions = document.createElement("div");
+      actions.className = "modal-actions";
+
+      if(validURL(notice.btnUrl)){
+        const subBtn = document.createElement("a");
+        subBtn.href = notice.btnUrl;
+        subBtn.target = "_blank";
+        subBtn.rel = "noopener noreferrer";
+        subBtn.className = "action-btn yt-btn";
+        subBtn.textContent = notice.btnText || "▶ ĐĂNG KÝ KÊNH NGAY";
+        actions.appendChild(subBtn);
       }
 
-      const ref=await addDoc(collection(db,"links"),data);
-      const url=buildShareUrl(ref.id);
-      result.innerHTML="";
-      const title=document.createElement("b");
-      title.textContent="✓ ĐÃ TẠO LINK CÔNG KHAI THÀNH CÔNG";
-      const output=document.createElement("input");
-      output.value=url;
-      output.readOnly=true;
-      result.append(title,output);
-      const cpBtn=button("📋 SAO CHÉP LINK CHIA SẺ","copy full",async()=>{
-        const ok=await copyText(url);
-        cpBtn.textContent=ok?"✓ ĐÃ SAO CHÉP LINK!":"KHÔNG THỂ SAO CHÉP";
-        setTimeout(()=>cpBtn.textContent="📋 SAO CHÉP LINK CHIA SẺ",1800);
-      },result);
-      result.style.display="block";
-      status.textContent="Tạo liên kết thành công!";
-      status.className="message ok";
-      result.scrollIntoView({behavior:"smooth",block:"nearest"});
-    }catch(e){
-      status.textContent=errorText(e);
-      status.className="message error";
-    }finally{
-      save.disabled=false;
-    }
-  },area);
-}
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "primary";
+      closeBtn.textContent = "ĐÃ HIỂU • TIẾP TỤC";
+      closeBtn.onclick = () => backdrop.remove();
+      actions.appendChild(closeBtn);
 
-/* TAB LỊCH SỬ */
-async function renderHistory(area){
-  area.innerHTML=`<div class="spinner"></div><p class="message">Đang tải lịch sử...</p>`;
-  try{
-    const snapshot=await getDocs(collection(db,"links"));
-    const docs=snapshot.docs
-      .filter(s=>s.id!==NOTICE_DOC_ID&&!s.data().isSystemNotice)
-      .sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));
-    area.innerHTML="";
-    if(!docs.length){
-      area.appendChild(message("Chưa có liên kết nào."));
-      return;
+      box.appendChild(actions);
+      backdrop.appendChild(box);
+      backdrop.addEventListener("click", (e) => {
+        if(e.target === backdrop) backdrop.remove();
+      });
+      document.body.appendChild(backdrop);
     }
-    docs.forEach(snap=>{
-      const data=snap.data();
-      const id=snap.id;
-      const card=document.createElement("div");
-      card.className="link-item";
-      const title=document.createElement("b");
-      title.textContent=data.owner||"Trang không tên";
-      card.appendChild(title);
-      card.appendChild(message(
-        (data.mode==="gate"?"Xác thực mật khẩu (Không popup)":"Link tải / sao chép (Có popup)")+" • ID: "+id,
-        "small"
-      ));
-      const url=buildShareUrl(id);
-      const input=document.createElement("input");
-      input.value=url;
-      input.readOnly=true;
-      card.appendChild(input);
 
-      const row=document.createElement("div");
-      row.className="row";
-      const cpBtn=button("SAO CHÉP","copy",async()=>{
-        const ok=await copyText(url);
-        cpBtn.textContent=ok?"✓ ĐÃ CHÉP":"LỖI CHÉP";
-        setTimeout(()=>cpBtn.textContent="SAO CHÉP",1500);
-      },row);
-      button("CHỈNH SỬA","secondary",()=>{
-        editLink(id,data,area);
-      },row);
-      button("XÓA","danger",async()=>{
-        if(!confirm("Bạn có chắc chắn muốn xóa trang này?"))return;
-        try{
-          await deleteDoc(doc(db,"links",id));
-          renderHistory(area);
-        }catch(e){
-          alert(errorText(e));
+    function renderHome(){
+      header();
+
+      const domainBox = document.createElement("div");
+      domainBox.className = "domain-bar";
+      const dField = field(
+        "ĐƯỜNG DẪN TRANG KHÁCH (INDEX.HTML)",
+        "https://huynhphuoctrong10-dot.github.io/link/",
+        "url",
+        getPublicBase()
+      );
+      dField.wrap.querySelector(".label").style.marginTop = "0";
+      dField.input.addEventListener("input", () => {
+        try {
+          localStorage.setItem("tmg_public_base", dField.input.value.trim());
+        } catch(e) {}
+      });
+      const dHint = document.createElement("div");
+      dHint.className = "small";
+      dHint.style.marginBottom = "0";
+      dHint.textContent = "Link tạo ra sẽ tự động gắn vào đường dẫn trang khách này để không bao giờ lộ link Admin.";
+      domainBox.append(dField.wrap, dHint);
+      app.appendChild(domainBox);
+
+      const tabs = document.createElement("div");
+      tabs.className = "tabs";
+      const create = document.createElement("button");
+      create.className = "tab active";
+      create.textContent = "✦ TẠO LINK";
+      const noticeTab = document.createElement("button");
+      noticeTab.className = "tab";
+      noticeTab.textContent = "🔔 THÔNG BÁO";
+      const history = document.createElement("button");
+      history.className = "tab";
+      history.textContent = "▤ LỊCH SỬ";
+      tabs.append(create, noticeTab, history);
+      app.appendChild(tabs);
+
+      const area = document.createElement("div");
+      app.appendChild(area);
+
+      function switchTab(mode){
+        create.classList.toggle("active", mode === "create");
+        noticeTab.classList.toggle("active", mode === "notice");
+        history.classList.toggle("active", mode === "history");
+        if(mode === "create") renderCreator(area);
+        else if(mode === "notice") renderNoticeSettings(area);
+        else renderHistory(area);
+      }
+      create.onclick = () => switchTab("create");
+      noticeTab.onclick = () => switchTab("notice");
+      history.onclick = () => switchTab("history");
+
+      renderCreator(area);
+      footer();
+    }
+
+    async function renderNoticeSettings(area){
+      area.innerHTML = `<div class="spinner"></div><p class="message">Đang tải cấu hình bảng thông báo...</p>`;
+      const current = await getNoticeConfig();
+      area.innerHTML = "";
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = "Bảng thông báo này sẽ tự động hiện lên ngay khi khách mới vào Link Tải hoặc Link Sao Chép. Trang Mật Khẩu sẽ không hiện bảng này.";
+      card.appendChild(note);
+
+      const swRow = document.createElement("div");
+      swRow.className = "switch-row";
+      const swLabel = document.createElement("span");
+      swLabel.textContent = "Bật bảng thông báo khi khách mới vào link";
+      const swWrap = document.createElement("label");
+      swWrap.className = "switch";
+      const swInput = document.createElement("input");
+      swInput.type = "checkbox";
+      swInput.checked = current.enabled;
+      const swSlider = document.createElement("span");
+      swSlider.className = "slider";
+      swWrap.append(swInput, swSlider);
+      swRow.append(swLabel, swWrap);
+      card.appendChild(swRow);
+
+      const titleField = field("TIÊU ĐỀ BẢNG THÔNG BÁO", "Nhập tiêu đề...", "text", current.title);
+      const msgField = textField("NỘI DUNG LỜI NHẮN", "Nhập lời nhắn gửi tới người dùng...", current.message);
+      const btnTextField = field("TÊN NÚT KÊNH / VIDEO (TÙY CHỌN)", "VD: ▶ ĐĂNG KÝ KÊNH NGAY", "text", current.btnText);
+      const btnUrlField = field("LINK KÊNH YOUTUBE / TIKTOK / VIDEO (TÙY CHỌN)", "https://youtube.com/@...", "url", current.btnUrl);
+
+      card.append(titleField.wrap, msgField.wrap, btnTextField.wrap, btnUrlField.wrap);
+
+      const status = message("");
+      card.appendChild(status);
+
+      const row = document.createElement("div");
+      row.className = "row";
+
+      button("👁 XEM THỬ BẢNG", "secondary", () => {
+        showPreviewModal({
+          enabled: swInput.checked,
+          title: titleField.input.value.trim() || DEFAULT_NOTICE.title,
+          message: msgField.input.value.trim() || DEFAULT_NOTICE.message,
+          btnText: btnTextField.input.value.trim() || DEFAULT_NOTICE.btnText,
+          btnUrl: btnUrlField.input.value.trim()
+        });
+      }, row);
+
+      const saveBtn = button("✓ LƯU THÔNG BÁO", "success", async () => {
+        const urlVal = btnUrlField.input.value.trim();
+        if(urlVal && !validURL(urlVal)){
+          status.textContent = "Link kênh/video không hợp lệ (cần bắt đầu bằng https://).";
+          status.className = "message error";
+          return;
         }
-      },row);
+        const msgVal = msgField.input.value.trim();
+        if(!msgVal){
+          status.textContent = "Nội dung lời nhắn không được để trống.";
+          status.className = "message error";
+          return;
+        }
+        saveBtn.disabled = true;
+        status.textContent = "Đang lưu cấu hình...";
+        status.className = "message";
+        try {
+          await db.collection("links").doc(NOTICE_DOC_ID).set({
+            isSystemNotice: true,
+            enabled: swInput.checked,
+            title: titleField.input.value.trim() || DEFAULT_NOTICE.title,
+            message: msgVal,
+            btnText: btnTextField.input.value.trim() || DEFAULT_NOTICE.btnText,
+            btnUrl: urlVal,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          status.textContent = "✓ Đã lưu bảng thông báo thành công!";
+          status.className = "message ok";
+        } catch(e) {
+          status.textContent = errorText(e);
+          status.className = "message error";
+        } finally {
+          saveBtn.disabled = false;
+        }
+      }, row);
+
       card.appendChild(row);
       area.appendChild(card);
-    });
-  }catch(e){
-    area.innerHTML="";
-    area.appendChild(message(errorText(e),"message error"));
-  }
-}
-
-/* CHỈNH SỬA LINK */
-function editLink(id,data,area){
-  area.innerHTML="";
-  const h=document.createElement("h2");
-  h.textContent="Chỉnh sửa liên kết";
-  area.appendChild(h);
-  const owner=field("TÊN TRANG","Tên trang","text",data.owner||"");
-  area.appendChild(owner.wrap);
-  const form=document.createElement("div");
-  area.appendChild(form);
-  const status=message("");
-  area.appendChild(status);
-
-  const normalRows=[];
-  let gateFields=null;
-
-  if(data.mode==="normal"){
-    const add=button("+ THÊM MỤC MỚI","secondary full",()=>addEditRow(),form);
-    function addEditRow(name="",type="redirect",url="",content=""){
-      const card=document.createElement("div");
-      card.className="card";
-      const n=field("TÊN HIỂN THỊ","Tên liên kết","text",name);
-
-      const typeWrap=document.createElement("div");
-      const label=document.createElement("label");
-      label.className="label";
-      label.textContent="KIỂU HIỂN THỊ";
-      const select=document.createElement("select");
-      [
-        {value:"redirect",text:"Chuyển hướng đến liên kết tải"},
-        {value:"text",text:"Văn bản / script để sao chép"}
-      ].forEach(x=>{
-        const o=document.createElement("option");
-        o.value=x.value;
-        o.textContent=x.text;
-        select.appendChild(o);
-      });
-      select.value=type;
-      typeWrap.append(label,select);
-
-      const u=field("URL ĐÍCH","https://...","url",url);
-      const t=textField("VĂN BẢN CẦN SAO CHÉP","Nhập văn bản...",content);
-      function visibility(){
-        u.wrap.style.display=select.value==="redirect"?"block":"none";
-        t.wrap.style.display=select.value==="text"?"block":"none";
-      }
-      select.onchange=visibility;
-      visibility();
-
-      const item={name:n.input,type:select,url:u.input,content:t.input};
-      button("✕ XÓA MỤC NÀY","danger full",()=>{
-        const index=normalRows.indexOf(item);
-        if(index!==-1)normalRows.splice(index,1);
-        card.remove();
-      },card);
-      card.append(n.wrap,typeWrap,u.wrap,t.wrap);
-      form.insertBefore(card,add);
-      normalRows.push(item);
     }
-    (data.links||[]).forEach(x=>{
-      addEditRow(x.name||"",x.type||"redirect",x.url||"",x.content||"");
-    });
-  }else{
-    const video=field("LINK VIDEO HƯỚNG DẪN","https://...","url",data.video||"");
-    const target=field("LINK ĐÍCH","https://...","url",data.target||"");
-    const password=field("ĐỔI MẬT KHẨU","Để trống nếu giữ mật khẩu cũ","password");
-    form.append(video.wrap,target.wrap,password.wrap);
-    gateFields={video:video.input,target:target.input,password:password.input};
-  }
 
-  const save=button("✓ LƯU THAY ĐỔI","success full",async()=>{
-    save.disabled=true;
-    try{
-      const updated={
-        owner:owner.input.value.trim(),
-        updatedAt:serverTimestamp()
-      };
-      if(!updated.owner)throw Error("Tên trang không được để trống.");
-      if(data.mode==="normal"){
-        const links=normalRows.map(x=>({
-          name:x.name.value.trim(),
-          type:x.type.value,
-          url:x.url.value.trim(),
-          content:x.content.value
-        }));
-        if(!links.length)throw Error("Trang phải có ít nhất một mục.");
-        for(const x of links){
-          if(!x.name)throw Error("Tên hiển thị không được để trống.");
-          if(x.type==="redirect"&&!validURL(x.url))throw Error("URL không hợp lệ.");
-          if(x.type==="text"&&!x.content.trim())throw Error("Văn bản không được để trống.");
+    function renderCreator(area){
+      area.innerHTML = "";
+      const modeBox = document.createElement("div");
+      modeBox.className = "mode-box";
+      const normal = document.createElement("div");
+      normal.className = "mode-option active";
+      normal.innerHTML = `LINK TẢI / SAO CHÉP<small>Hiện bảng thông báo khi mới vào</small>`;
+      const gate = document.createElement("div");
+      gate.className = "mode-option";
+      gate.innerHTML = `XÁC THỰC MẬT KHẨU<small>Không hiện bảng thông báo</small>`;
+      modeBox.append(normal, gate);
+      area.appendChild(modeBox);
+
+      const owner = field("TÊN TRANG", "Nhập tên trang của bạn");
+      area.appendChild(owner.wrap);
+      const form = document.createElement("div");
+      area.appendChild(form);
+      const status = message("");
+      area.appendChild(status);
+      const result = document.createElement("div");
+      result.className = "result";
+      area.appendChild(result);
+
+      let mode = "normal";
+      let rows = [];
+      let gateFields = null;
+
+      function addRow(name = "", type = "redirect", url = "", content = ""){
+        const card = document.createElement("div");
+        card.className = "card";
+        const n = field("TÊN HIỂN THỊ", "Nhập tên nút tải hoặc tên mục", "text", name);
+
+        const typeWrap = document.createElement("div");
+        const label = document.createElement("label");
+        label.className = "label";
+        label.textContent = "KIỂU HIỂN THỊ";
+        const select = document.createElement("select");
+        [
+          { value: "redirect", text: "Chuyển hướng đến liên kết tải" },
+          { value: "text", text: "Hiển thị văn bản / script để sao chép" }
+        ].forEach(x => {
+          const o = document.createElement("option");
+          o.value = x.value;
+          o.textContent = x.text;
+          select.appendChild(o);
+        });
+        select.value = type;
+        typeWrap.append(label, select);
+
+        const urlField = field("URL ĐÍCH", "https://...", "url", url);
+        const contentField = textField("VĂN BẢN CẦN SAO CHÉP", "Dán nội dung văn bản hoặc script...", content);
+        const remove = document.createElement("button");
+        remove.className = "danger full";
+        remove.textContent = "✕ XÓA MỤC NÀY";
+
+        function updateVisibility(){
+          urlField.wrap.style.display = select.value === "redirect" ? "block" : "none";
+          contentField.wrap.style.display = select.value === "text" ? "block" : "none";
         }
-        updated.links=links;
-      }else{
-        const f=gateFields;
-        if(!validURL(f.video.value)||!validURL(f.target.value)){
-          throw Error("URL không hợp lệ.");
-        }
-        updated.video=f.video.value.trim();
-        updated.target=f.target.value.trim();
-        if(f.password.value){
-          updated.passwordHash=await hashPassword(f.password.value);
+        select.onchange = updateVisibility;
+        updateVisibility();
+
+        const item = {
+          name: n.input,
+          type: select,
+          url: urlField.input,
+          content: contentField.input,
+          card
+        };
+        remove.onclick = () => {
+          rows = rows.filter(x => x !== item);
+          card.remove();
+        };
+
+        card.append(n.wrap, typeWrap, urlField.wrap, contentField.wrap, remove);
+        form.appendChild(card);
+        rows.push(item);
+      }
+
+      function renderForm(){
+        form.innerHTML = "";
+        rows = [];
+        gateFields = null;
+        if(mode === "normal"){
+          button("+ THÊM MỤC MỚI", "secondary full", () => addRow(), form);
+          addRow();
+        } else {
+          const video = field("LINK VIDEO HƯỚNG DẪN", "https://...", "url");
+          const target = field("LINK ĐÍCH", "https://...", "url");
+          const password = field("MẬT KHẨU XÁC THỰC", "Nhập mật khẩu", "password");
+          form.append(video.wrap, target.wrap, password.wrap);
+          gateFields = { video: video.input, target: target.input, password: password.input };
         }
       }
-      await updateDoc(doc(db,"links",id),updated);
-      alert("Đã cập nhật thành công!");
-      renderHistory(area);
-    }catch(e){
-      status.textContent=errorText(e);
-      status.className="message error";
-    }finally{
-      save.disabled=false;
+
+      function changeMode(value){
+        mode = value;
+        normal.classList.toggle("active", value === "normal");
+        gate.classList.toggle("active", value === "gate");
+        status.textContent = "";
+        result.style.display = "none";
+        renderForm();
+      }
+      normal.onclick = () => changeMode("normal");
+      gate.onclick = () => changeMode("gate");
+      renderForm();
+
+      const save = button("✦ TẠO LIÊN KẾT NGAY", "primary full", async () => {
+        const ownerName = owner.input.value.trim();
+        if(!ownerName){
+          status.textContent = "Vui lòng nhập tên trang.";
+          status.className = "message error";
+          return;
+        }
+        save.disabled = true;
+        status.textContent = "Đang lưu dữ liệu...";
+        status.className = "message";
+        try {
+          const data = {
+            owner: ownerName,
+            mode,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if(mode === "normal"){
+            const links = rows.map(x => ({
+              name: x.name.value.trim(),
+              type: x.type.value,
+              url: x.url.value.trim(),
+              content: x.content.value
+            }));
+            if(!links.length) throw Error("Hãy thêm ít nhất một mục.");
+            for(const x of links){
+              if(!x.name) throw Error("Tên hiển thị không được để trống.");
+              if(x.type === "redirect" && !validURL(x.url)) throw Error("URL chuyển hướng không hợp lệ.");
+              if(x.type === "text" && !x.content.trim()) throw Error("Vui lòng nhập văn bản cần sao chép.");
+            }
+            data.links = links;
+          } else {
+            const f = gateFields;
+            const video = f.video.value.trim();
+            const target = f.target.value.trim();
+            const password = f.password.value;
+            if(!password || !validURL(video) || !validURL(target)){
+              throw Error("Vui lòng nhập đủ URL hợp lệ và mật khẩu.");
+            }
+            data.video = video;
+            data.target = target;
+            data.passwordHash = await hashPassword(password);
+          }
+
+          const ref = await db.collection("links").add(data);
+          const url = buildShareUrl(ref.id);
+          result.innerHTML = "";
+          const title = document.createElement("b");
+          title.textContent = "✓ ĐÃ TẠO LINK CÔNG KHAI THÀNH CÔNG";
+          const output = document.createElement("input");
+          output.value = url;
+          output.readOnly = true;
+          result.append(title, output);
+          const cpBtn = button("📋 SAO CHÉP LINK CHIA SẺ", "copy full", async () => {
+            const ok = await copyText(url);
+            cpBtn.textContent = ok ? "✓ ĐÃ SAO CHÉP LINK!" : "KHÔNG THỂ SAO CHÉP";
+            setTimeout(() => cpBtn.textContent = "📋 SAO CHÉP LINK CHIA SẺ", 1800);
+          }, result);
+          result.style.display = "block";
+          status.textContent = "Tạo liên kết thành công!";
+          status.className = "message ok";
+          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } catch(e) {
+          status.textContent = errorText(e);
+          status.className = "message error";
+        } finally {
+          save.disabled = false;
+        }
+      }, area);
     }
-  },area);
 
-  button("QUAY LẠI","secondary full",()=>renderHistory(area),area);
-}
+    async function renderHistory(area){
+      area.innerHTML = `<div class="spinner"></div><p class="message">Đang tải lịch sử...</p>`;
+      try {
+        const snapshot = await db.collection("links").get();
+        const docs = snapshot.docs
+          .filter(s => s.id !== NOTICE_DOC_ID && !s.data().isSystemNotice)
+          .sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
+        area.innerHTML = "";
+        if(!docs.length){
+          area.appendChild(message("Chưa có liên kết nào."));
+          return;
+        }
+        docs.forEach(snap => {
+          const data = snap.data();
+          const id = snap.id;
+          const card = document.createElement("div");
+          card.className = "link-item";
+          const title = document.createElement("b");
+          title.textContent = data.owner || "Trang không tên";
+          card.appendChild(title);
+          card.appendChild(message(
+            (data.mode === "gate" ? "Xác thực mật khẩu (Không popup)" : "Link tải / sao chép (Có popup)") + " • ID: " + id,
+            "small"
+          ));
+          const url = buildShareUrl(id);
+          const input = document.createElement("input");
+          input.value = url;
+          input.readOnly = true;
+          card.appendChild(input);
 
-renderHome();
+          const row = document.createElement("div");
+          row.className = "row";
+          const cpBtn = button("SAO CHÉP", "copy", async () => {
+            const ok = await copyText(url);
+            cpBtn.textContent = ok ? "✓ ĐÃ CHÉP" : "LỖI CHÉP";
+            setTimeout(() => cpBtn.textContent = "SAO CHÉP", 1500);
+          }, row);
+          button("CHỈNH SỬA", "secondary", () => {
+            editLink(id, data, area);
+          }, row);
+          button("XÓA", "danger", async () => {
+            if(!confirm("Bạn có chắc chắn muốn xóa trang này?")) return;
+            try {
+              await db.collection("links").doc(id).delete();
+              renderHistory(area);
+            } catch(e) {
+              alert(errorText(e));
+            }
+          }, row);
+          card.appendChild(row);
+          area.appendChild(card);
+        });
+      } catch(e) {
+        area.innerHTML = "";
+        area.appendChild(message(errorText(e), "message error"));
+      }
+    }
+
+    function editLink(id, data, area){
+      area.innerHTML = "";
+      const h = document.createElement("h2");
+      h.textContent = "Chỉnh sửa liên kết";
+      area.appendChild(h);
+      const owner = field("TÊN TRANG", "Tên trang", "text", data.owner || "");
+      area.appendChild(owner.wrap);
+      const form = document.createElement("div");
+      area.appendChild(form);
+      const status = message("");
+      area.appendChild(status);
+
+      const normalRows = [];
+      let gateFields = null;
+
+      if(data.mode === "normal"){
+        const add = button("+ THÊM MỤC MỚI", "secondary full", () => addEditRow(), form);
+        function addEditRow(name = "", type = "redirect", url = "", content = ""){
+          const card = document.createElement("div");
+          card.className = "card";
+          const n = field("TÊN HIỂN THỊ", "Tên liên kết", "text", name);
+
+          const typeWrap = document.createElement("div");
+          const label = document.createElement("label");
+          label.className = "label";
+          label.textContent = "KIỂU HIỂN THỊ";
+          const select = document.createElement("select");
+          [
+            { value: "redirect", text: "Chuyển hướng đến liên kết tải" },
+            { value: "text", text: "Văn bản / script để sao chép" }
+          ].forEach(x => {
+            const o = document.createElement("option");
+            o.value = x.value;
+            o.textContent = x.text;
+            select.appendChild(o);
+          });
+          select.value = type;
+          typeWrap.append(label, select);
+
+          const u = field("URL ĐÍCH", "https://...", "url", url);
+          const t = textField("VĂN BẢN CẦN SAO CHÉP", "Nhập văn bản...", content);
+          function visibility(){
+            u.wrap.style.display = select.value === "redirect" ? "block" : "none";
+            t.wrap.style.display = select.value === "text" ? "block" : "none";
+          }
+          select.onchange = visibility;
+          visibility();
+
+          const item = { name: n.input, type: select, url: u.input, content: t.input };
+          button("✕ XÓA MỤC NÀY", "danger full", () => {
+            const index = normalRows.indexOf(item);
+            if(index !== -1) normalRows.splice(index, 1);
+            card.remove();
+          }, card);
+          card.append(n.wrap, typeWrap, u.wrap, t.wrap);
+          form.insertBefore(card, add);
+          normalRows.push(item);
+        }
+        (data.links || []).forEach(x => {
+          addEditRow(x.name || "", x.type || "redirect", x.url || "", x.content || "");
+        });
+      } else {
+        const video = field("LINK VIDEO HƯỚNG DẪN", "https://...", "url", data.video || "");
+        const target = field("LINK ĐÍCH", "https://...", "url", data.target || "");
+        const password = field("ĐỔI MẬT KHẨU", "Để trống nếu giữ mật khẩu cũ", "password");
+        form.append(video.wrap, target.wrap, password.wrap);
+        gateFields = { video: video.input, target: target.input, password: password.input };
+      }
+
+      const save = button("✓ LƯU THAY ĐỔI", "success full", async () => {
+        save.disabled = true;
+        try {
+          const updated = {
+            owner: owner.input.value.trim(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if(!updated.owner) throw Error("Tên trang không được để trống.");
+          if(data.mode === "normal"){
+            const links = normalRows.map(x => ({
+              name: x.name.value.trim(),
+              type: x.type.value,
+              url: x.url.value.trim(),
+              content: x.content.value
+            }));
+            if(!links.length) throw Error("Trang phải có ít nhất một mục.");
+            for(const x of links){
+              if(!x.name) throw Error("Tên hiển thị không được để trống.");
+              if(x.type === "redirect" && !validURL(x.url)) throw Error("URL không hợp lệ.");
+              if(x.type === "text" && !x.content.trim()) throw Error("Văn bản không được để trống.");
+            }
+            updated.links = links;
+          } else {
+            const f = gateFields;
+            if(!validURL(f.video.value) || !validURL(f.target.value)){
+              throw Error("URL không hợp lệ.");
+            }
+            updated.video = f.video.value.trim();
+            updated.target = f.target.value.trim();
+            if(f.password.value){
+              updated.passwordHash = await hashPassword(f.password.value);
+            }
+          }
+          await db.collection("links").doc(id).update(updated);
+          alert("Đã cập nhật thành công!");
+          renderHistory(area);
+        } catch(e) {
+          status.textContent = errorText(e);
+          status.className = "message error";
+        } finally {
+          save.disabled = false;
+        }
+      }, area);
+
+      button("QUAY LẠI", "secondary full", () => renderHistory(area), area);
+    }
+
+    window.__adminBooted = true;
+    renderHome();
+  } catch(err) {
+    showFatal("Lỗi khởi động: " + (err && err.message ? err.message : err));
+  }
+})();
 </script>
 </body>
 </html>

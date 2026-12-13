@@ -57,10 +57,7 @@ body {
 .orb-1 { top:-80px; left:-60px; background:#0284c7; }
 .orb-2 { bottom:-90px; right:-60px; background:#7c3aed; animation-delay:-4.5s; }
 
-@keyframes floatOrb {
-  from { transform:translate(0, 0) scale(1); }
-  to { transform:translate(25px, 20px) scale(1.08); }
-}
+@keyframes floatOrb { from { transform:translate(0, 0) scale(1); } to { transform:translate(25px, 20px) scale(1.08); } }
 @keyframes appear { from {opacity:0;transform:translateY(20px) scale(.97)} to {opacity:1;transform:translateY(0) scale(1)} }
 @keyframes fade { from {opacity:0;transform:translateY(10px)} to {opacity:1;transform:translateY(0)} }
 @keyframes spin { to {transform:rotate(360deg)} }
@@ -210,7 +207,6 @@ button, .action-btn {
   transition:transform .18s, filter .18s, box-shadow .18s;
   box-shadow:inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
-
 button:hover:not(:disabled), .action-btn:hover {
   filter:brightness(1.12);
   transform:translateY(-2px);
@@ -223,6 +219,12 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 .success { background:linear-gradient(120deg, #059669, #10b981); }
 .copy { background:linear-gradient(120deg, #0284c7, #2563eb); }
 .yt-btn { background:linear-gradient(120deg, #ef4444, #dc2626, #b91c1c); }
+.tt-btn {
+  background:linear-gradient(120deg, #090d16, #18181b);
+  border:1px solid rgba(34, 211, 238, 0.65);
+  box-shadow:0 0 18px rgba(244, 63, 94, 0.28), inset 0 1px 0 rgba(34, 211, 238, 0.4);
+}
+.extra-btn { background:linear-gradient(120deg, #0284c7, #0ea5e9); }
 .secondary {
   background:rgba(30, 45, 75, 0.85);
   border:1px solid rgba(99, 132, 196, 0.35);
@@ -284,20 +286,13 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   transition:.22s;
   box-shadow:0 10px 26px rgba(0, 0, 0, 0.35);
 }
-
 .public-link:hover {
   border-color:var(--cyan);
   transform:translateY(-3px);
   box-shadow:0 14px 32px rgba(56, 189, 248, 0.22);
 }
 
-.link-left {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  min-width:0;
-}
-
+.link-left { display:flex; align-items:center; gap:12px; min-width:0; }
 .link-icon {
   width:38px;
   height:38px;
@@ -311,7 +306,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   font-size:16px;
   flex-shrink:0;
 }
-
 .arrow-pill {
   width:34px;
   height:34px;
@@ -332,7 +326,6 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   background:linear-gradient(135deg, rgba(16, 29, 58, 0.92), rgba(9, 16, 33, 0.96));
   box-shadow:0 10px 26px rgba(0, 0, 0, 0.35);
 }
-
 .text-public h3 {
   font-size:14.5px;
   font-weight:800;
@@ -399,31 +392,29 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   transition:.25s ease;
   white-space:nowrap;
 }
-.toast.show {
-  opacity:1;
-  transform:translateX(-50%) translateY(0);
-}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
 /* POPUP BẢNG THÔNG BÁO KHI MỚI VÀO LINK */
 .modal-backdrop {
   position:fixed;
   inset:0;
   z-index:9999;
-  padding:18px;
+  padding:14px;
   display:flex;
   align-items:center;
   justify-content:center;
-  background:rgba(2, 5, 13, 0.8);
+  background:rgba(2, 5, 13, 0.84);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
   animation:fade .22s ease both;
 }
-
 .modal-box {
   position:relative;
   width:100%;
-  max-width:420px;
-  padding:28px 22px 22px;
+  max-width:440px;
+  max-height:92vh;
+  overflow-y:auto;
+  padding:22px 18px 18px;
   border-radius:24px;
   background:linear-gradient(160deg, rgba(16, 26, 52, 0.98), rgba(8, 13, 27, 0.98));
   border:1px solid rgba(114, 181, 255, 0.45);
@@ -433,41 +424,55 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   text-align:center;
   animation:modalPop .3s cubic-bezier(.16,1,.3,1) both;
 }
-
 .modal-icon {
-  width:56px;
-  height:56px;
-  margin:0 auto 14px;
-  border-radius:18px;
+  width:46px;
+  height:46px;
+  margin:0 auto 10px;
+  border-radius:15px;
   display:flex;
   align-items:center;
   justify-content:center;
-  font-size:26px;
+  font-size:22px;
   background:linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.28));
   border:1px solid rgba(125, 211, 252, 0.45);
   animation:pulseRing 2s infinite;
 }
-
 .modal-title {
-  font-size:18.5px;
+  font-size:17.5px;
   font-weight:800;
   color:#f8fafc;
   margin-bottom:10px;
 }
-
-.modal-msg {
-  padding:15px 16px;
+.modal-video-wrap {
+  position:relative;
+  width:100%;
+  padding-bottom:56.25%;
+  margin-bottom:12px;
   border-radius:15px;
+  overflow:hidden;
+  background:#000;
+  border:1px solid rgba(56, 189, 248, 0.42);
+  box-shadow:0 10px 28px rgba(0, 0, 0, 0.65);
+}
+.modal-video-wrap iframe {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  border:0;
+}
+.modal-msg {
+  padding:12px 14px;
+  border-radius:14px;
   background:rgba(5, 10, 22, 0.88);
   border:1px solid rgba(71, 98, 148, 0.38);
   color:#e2e8f0;
-  font-size:13.5px;
-  line-height:1.75;
+  font-size:13px;
+  line-height:1.65;
   white-space:pre-wrap;
   overflow-wrap:anywhere;
-  margin-bottom:18px;
+  margin-bottom:14px;
 }
-
 .modal-fallback-box {
   margin-bottom:14px;
   text-align:left;
@@ -479,11 +484,10 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   font-weight:700;
   margin-bottom:6px;
 }
-
 .modal-actions {
   display:flex;
   flex-direction:column;
-  gap:10px;
+  gap:9px;
 }
 
 @media(max-width:480px) {
@@ -495,14 +499,12 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 <body>
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
-
 <main class="container" id="app">
   <div style="text-align:center;padding:42px 20px">
     <div class="spinner"></div>
     <p class="message">Đang tải dữ liệu hệ thống...</p>
   </div>
 </main>
-
 <div class="toast" id="toast">✓ Đã sao chép thành công!</div>
 
 <script type="module">
@@ -523,19 +525,26 @@ const firebaseConfig={
   appId:"1:546664473422:web:1d99450a6bb014317a341f",
   measurementId:"G-EB6NFMLMXL"
 };
+
 const firebaseApp=initializeApp(firebaseConfig);
 const db=getFirestore(firebaseApp);
+
 const app=document.getElementById("app");
 const params=new URLSearchParams(location.search);
 const linkId=params.get("id");
 
-const NOTICE_DOC_ID="__admin_notice__";
+const NOTICE_DOC_ID="tmg_admin_notice";
 const DEFAULT_NOTICE={
   enabled:true,
   title:"ỦNG HỘ TRỌNG MODS GAMES ❤️",
-  message:"Hãy đăng ký kênh và like video giúp ad có thêm động lực ra video nhé!",
-  btnText:"▶ ĐĂNG KÝ KÊNH NGAY",
-  btnUrl:""
+  message:"Hãy xem video, đăng ký kênh YouTube và theo dõi TikTok giúp ad có thêm động lực ra video mới nhé!",
+  videoUrl:"",
+  ytText:"▶ ĐĂNG KÝ KÊNH YOUTUBE",
+  ytUrl:"",
+  ttText:"♪ THEO DÕI TIKTOK",
+  ttUrl:"",
+  extraText:"",
+  extraUrl:""
 };
 
 function validURL(value){
@@ -543,6 +552,25 @@ function validURL(value){
     const u=new URL(value);
     return u.protocol==="https:"||u.protocol==="http:";
   }catch{return false}
+}
+
+function extractYouTubeId(url){
+  if(!url)return "";
+  try{
+    const u=new URL(url.trim());
+    const host=u.hostname.replace(/^www\./,"").replace(/^m\./,"");
+    let id="";
+    if(host==="youtu.be"){
+      id=u.pathname.split("/").filter(Boolean)[0]||"";
+    }else if(host==="youtube.com"){
+      if(u.pathname==="/watch")id=u.searchParams.get("v")||"";
+      else{
+        const parts=u.pathname.split("/").filter(Boolean);
+        if(["shorts","embed","live","v"].includes(parts[0]))id=parts[1]||"";
+      }
+    }
+    return /^[a-zA-Z0-9_-]{6,20}$/.test(id)?id:"";
+  }catch{return ""}
 }
 
 function message(text,type="message"){
@@ -666,15 +694,20 @@ async function getNoticeConfig(){
         enabled:d.enabled!==false,
         title:d.title||DEFAULT_NOTICE.title,
         message:d.message||DEFAULT_NOTICE.message,
-        btnText:d.btnText||DEFAULT_NOTICE.btnText,
-        btnUrl:d.btnUrl||""
+        videoUrl:d.videoUrl||"",
+        ytText:d.ytText||d.btnText||DEFAULT_NOTICE.ytText,
+        ytUrl:d.ytUrl||d.btnUrl||"",
+        ttText:d.ttText||DEFAULT_NOTICE.ttText,
+        ttUrl:d.ttUrl||"",
+        extraText:d.extraText||"",
+        extraUrl:d.extraUrl||""
       };
     }
   }catch{}
   return {...DEFAULT_NOTICE};
 }
 
-/* HIỆN BẢNG THÔNG BÁO POPUP */
+/* HIỆN BẢNG THÔNG BÁO POPUP CÓ VIDEO YOUTUBE + NÚT KÊNH */
 function showNoticeModal(notice,options={}){
   const old=document.getElementById("tmgNoticeModal");
   if(old)old.remove();
@@ -695,6 +728,20 @@ function showNoticeModal(notice,options={}){
   title.className="modal-title";
   title.textContent=notice.title||DEFAULT_NOTICE.title;
   box.appendChild(title);
+
+  let iframeEl=null;
+  const ytId=extractYouTubeId(notice.videoUrl);
+  if(ytId){
+    const vWrap=document.createElement("div");
+    vWrap.className="modal-video-wrap";
+    iframeEl=document.createElement("iframe");
+    iframeEl.src="https://www.youtube.com/embed/"+ytId+"?rel=0&playsinline=1";
+    iframeEl.title="YouTube video";
+    iframeEl.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframeEl.allowFullscreen=true;
+    vWrap.appendChild(iframeEl);
+    box.appendChild(vWrap);
+  }
 
   const msg=document.createElement("div");
   msg.className="modal-msg";
@@ -720,27 +767,52 @@ function showNoticeModal(notice,options={}){
   const actions=document.createElement("div");
   actions.className="modal-actions";
 
-  if(validURL(notice.btnUrl)){
-    const subBtn=document.createElement("a");
-    subBtn.href=notice.btnUrl;
-    subBtn.target="_blank";
-    subBtn.rel="noopener noreferrer";
-    subBtn.className="action-btn yt-btn";
-    subBtn.textContent=notice.btnText||"▶ ĐĂNG KÝ KÊNH NGAY";
-    actions.appendChild(subBtn);
+  if(validURL(notice.ytUrl)){
+    const ytBtn=document.createElement("a");
+    ytBtn.href=notice.ytUrl;
+    ytBtn.target="_blank";
+    ytBtn.rel="noopener noreferrer";
+    ytBtn.className="action-btn yt-btn";
+    ytBtn.textContent=notice.ytText||"▶ ĐĂNG KÝ KÊNH YOUTUBE";
+    actions.appendChild(ytBtn);
+  }
+
+  if(validURL(notice.ttUrl)){
+    const ttBtn=document.createElement("a");
+    ttBtn.href=notice.ttUrl;
+    ttBtn.target="_blank";
+    ttBtn.rel="noopener noreferrer";
+    ttBtn.className="action-btn tt-btn";
+    ttBtn.textContent=notice.ttText||"♪ THEO DÕI TIKTOK";
+    actions.appendChild(ttBtn);
+  }
+
+  if(validURL(notice.extraUrl)){
+    const exBtn=document.createElement("a");
+    exBtn.href=notice.extraUrl;
+    exBtn.target="_blank";
+    exBtn.rel="noopener noreferrer";
+    exBtn.className="action-btn extra-btn";
+    exBtn.textContent=notice.extraText||"🌐 XEM THÊM";
+    actions.appendChild(exBtn);
+  }
+
+  function closeModal(){
+    if(iframeEl)iframeEl.src="";
+    backdrop.remove();
   }
 
   const closeBtn=document.createElement("button");
   closeBtn.type="button";
   closeBtn.className="primary";
   closeBtn.textContent=options.closeLabel||"TIẾP TỤC VÀO TRANG ✓";
-  closeBtn.onclick=()=>backdrop.remove();
+  closeBtn.onclick=closeModal;
   actions.appendChild(closeBtn);
 
   box.appendChild(actions);
   backdrop.appendChild(box);
   backdrop.addEventListener("click",(e)=>{
-    if(e.target===backdrop)backdrop.remove();
+    if(e.target===backdrop)closeModal();
   });
   document.body.appendChild(backdrop);
 }
@@ -775,13 +847,16 @@ function renderDirect(data,notice){
 
   const list=document.createElement("div");
   list.className="public-links";
+
   (data.links||[]).forEach(item=>{
     if(!item.name)return;
     if(item.type==="text"){
       const card=document.createElement("div");
       card.className="text-public";
+
       const title=document.createElement("h3");
       title.textContent="📋 "+item.name;
+
       const content=document.createElement("div");
       content.className="text-content";
       content.textContent=item.content||"";
@@ -835,6 +910,7 @@ function renderDirect(data,notice){
       list.appendChild(a);
     }
   });
+
   app.appendChild(list);
   footer();
 
@@ -852,6 +928,7 @@ function renderGate(data){
   app.innerHTML="";
   header();
   app.appendChild(message("XÁC THỰC MẬT KHẨU LIÊN KẾT","desc"));
+
   const box=document.createElement("div");
   box.className="card";
 
@@ -870,7 +947,6 @@ function renderGate(data){
   const lbl=document.createElement("label");
   lbl.className="label";
   lbl.textContent="MẬT KHẨU XÁC THỰC";
-
   const passInput=document.createElement("input");
   passInput.type="password";
   passInput.placeholder="Nhập mật khẩu...";
@@ -882,6 +958,7 @@ function renderGate(data){
   verify.type="button";
   verify.className="success full";
   verify.textContent="✓ XÁC NHẬN & MỞ KHÓA";
+
   verify.onclick=async()=>{
     verify.disabled=true;
     try{
@@ -894,7 +971,6 @@ function renderGate(data){
       }
       status.textContent="✓ Xác thực thành công! Đang chuyển hướng...";
       status.className="message ok";
-
       const spinner=document.createElement("div");
       spinner.className="spinner";
       spinner.style.marginTop="14px";
@@ -914,12 +990,11 @@ function renderGate(data){
       verify.disabled=false;
     }
   };
-  box.appendChild(verify);
 
+  box.appendChild(verify);
   passInput.addEventListener("keydown",e=>{
     if(e.key==="Enter")verify.click();
   });
-
   app.appendChild(box);
   footer();
 }
@@ -936,15 +1011,18 @@ async function start(){
       getDoc(doc(db,"links",linkId)),
       getNoticeConfig()
     ]);
+
     if(!snap.exists()){
       throw Error("Liên kết không tồn tại hoặc đã bị xóa.");
     }
+
     const data=snap.data();
     if(data.mode==="normal"){
       if(!Array.isArray(data.links))throw Error("Dữ liệu liên kết không hợp lệ.");
       renderDirect(data,notice);
       return;
     }
+
     if(
       data.mode!=="gate"||
       !data.passwordHash||
@@ -953,6 +1031,7 @@ async function start(){
     ){
       throw Error("Dữ liệu xác thực không hợp lệ.");
     }
+
     renderGate(data);
   }catch(e){
     app.innerHTML="";
@@ -961,6 +1040,7 @@ async function start(){
     footer();
   }
 }
+
 start();
 </script>
 </body>

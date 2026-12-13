@@ -376,7 +376,7 @@ function validURL(value){
   }catch{return false}
 }
 
-/* ĐỌC MỌI ĐỊNH DẠNG LINK QUẢNG CÁO CŨ VÀ MỚI TRONG FIRESTORE */
+/* ĐỌC TẤT CẢ LINK QUẢNG CÁO CŨ VÀ MỚI TRONG FIRESTORE */
 function extractAds(data){
   if(!data||typeof data!=="object")return [];
   const raw=[];
@@ -444,21 +444,39 @@ function button(text,cls,callback,parent=app){
   return b;
 }
 
-async function copyText(value){
+/* SAO CHÉP ĐỒNG BỘ TRƯỚC KHI MỞ TAB QUẢNG CÁO ĐỂ KHÔNG BAO GIỜ BỊ LỖI MẤT FOCUS */
+function copyTextSync(value){
   try{
-    await navigator.clipboard.writeText(value);
-    return true;
-  }catch{
     const area=document.createElement("textarea");
     area.value=value;
+    area.setAttribute("readonly","");
     area.style.position="fixed";
+    area.style.top="0";
+    area.style.left="-9999px";
     area.style.opacity="0";
     document.body.appendChild(area);
+    area.focus();
     area.select();
+    area.setSelectionRange(0,area.value.length);
     const ok=document.execCommand("copy");
     area.remove();
     return ok;
+  }catch{
+    return false;
   }
+}
+
+async function copyText(value){
+  const syncOk=copyTextSync(value);
+  if(navigator.clipboard&&window.isSecureContext){
+    try{
+      await navigator.clipboard.writeText(value);
+      return true;
+    }catch{
+      return syncOk;
+    }
+  }
+  return syncOk;
 }
 
 function header(){
@@ -510,24 +528,24 @@ async function hashPassword(value){
     .join("");
 }
 
-/* BỘ QUẢN LÝ DANH SÁCH LINK QUẢNG CÁO THEO THỨ TỰ LẦN NHẤN */
+/* BỘ QUẢN LÝ LINK QUẢNG CÁO */
 function createAdManager(parent,initialAds=[]){
   const box=document.createElement("div");
   box.className="ad-box";
   const title=document.createElement("label");
   title.className="label";
   title.style.marginTop="0";
-  title.textContent="LINK QUẢNG CÁO TUẦN TỰ (LẦN 1 → QC 1, LẦN 2 → QC 2...)";
+  title.textContent="LINK QUẢNG CÁO KHI SAO CHÉP / VƯỢT LINK (TÙY CHỌN SỐ LƯỢNG)";
   const hint=document.createElement("div");
   hint.className="small";
-  hint.textContent="Nhấn nút Sao chép hoặc Tải/Vượt link lần 1 sẽ mở QC #1 sang tab mới, nhấn lần 2 mở QC #2... (hết danh sách tự quay vòng). Link chính vẫn giữ nguyên cho khách.";
+  hint.textContent="Bấm Sao chép hoặc Tải/Vượt link sẽ mở 1 QC sang tab mới (link chính giữ nguyên). Nếu chỉ có 1 QC thì đợt sau khách vào lại sẽ không hiện QC nữa; nếu có 2 QC thì vào lại vẫn hiện tiếp QC #2 rồi dừng.";
   const list=document.createElement("div");
   const rows=[];
 
   function refreshBadges(){
     rows.forEach((item,idx)=>{
       item.badge.textContent="QC #"+(idx+1);
-      item.inp.placeholder="Quảng cáo lần "+(idx+1)+": https://...";
+      item.inp.placeholder="Quảng cáo thứ "+(idx+1)+": https://...";
     });
   }
 
@@ -583,36 +601,37 @@ function createAdManager(parent,initialAds=[]){
   };
 }
 
-/* LOGIC QUẢNG CÁO TUẦN TỰ (NHỚ TIẾN TRÌNH KHI QUAY LẠI TRANG) */
+/* MỖI LƯỢT MỞ TỐI ĐA 1 QUẢNG CÁO VÀ GHI NHỚ QUA CÁC ĐỢT VÀO LẠI (LOCALSTORAGE) */
 function createAdTrigger(adsList,pageKey="default"){
   const validAds=(adsList||[]).filter(validURL);
-  const storageKey="tmg_ad_step_"+pageKey;
-  let memoryStep=0;
+  const storageKey="tmg_ad_used_"+pageKey;
+  let memoryUsed=0;
 
-  function getStep(){
+  function getUsedCount(){
     try{
-      const saved=sessionStorage.getItem(storageKey);
+      const saved=localStorage.getItem(storageKey);
       if(saved!==null){
         const parsed=parseInt(saved,10);
         if(!Number.isNaN(parsed)&&parsed>=0)return parsed;
       }
     }catch{}
-    return memoryStep;
+    return memoryUsed;
   }
 
-  function setStep(next){
-    memoryStep=next;
+  function setUsedCount(count){
+    memoryUsed=count;
     try{
-      sessionStorage.setItem(storageKey,String(next));
+      localStorage.setItem(storageKey,String(count));
     }catch{}
   }
 
   return function triggerAd(){
-    if(!validAds.length)return;
-    const step=getStep();
-    const chosenAd=validAds[step%validAds.length];
-    setStep(step+1);
+    const used=getUsedCount();
+    if(used>=validAds.length)return false;
+    const chosenAd=validAds[used];
+    setUsedCount(used+1);
     window.open(chosenAd,"_blank","noopener,noreferrer");
+    return true;
   };
 }
 
@@ -1040,9 +1059,10 @@ function renderDirect(data,adsList,id){
       content.className="text-content";
       content.textContent=item.content||"";
       const copy=button("📋 SAO CHÉP VĂN BẢN","copy full",async()=>{
-        /* Lần 1 -> QC 1, Lần 2 -> QC 2... mở sang tab mới, trang chính giữ nguyên */
+        /* Sao chép đồng bộ trước để không bị mất focus, sau đó mới mở quảng cáo sang tab mới */
+        const copyPromise=copyText(item.content||"");
         triggerAd();
-        const ok=await copyText(item.content||"");
+        const ok=await copyPromise;
         if(ok){
           copy.textContent="✓ ĐÃ SAO CHÉP";
           setTimeout(()=>copy.textContent="📋 SAO CHÉP VĂN BẢN",1800);
@@ -1054,11 +1074,14 @@ function renderDirect(data,adsList,id){
       list.appendChild(card);
     }else if(item.type==="redirect"&&validURL(item.url)){
       const a=document.createElement("a");
-      /* Link chính mở tại tab hiện tại, quảng cáo tuần tự mở sang tab mới */
+      /* Link chính mở tại tab hiện tại, quảng cáo mở sang tab mới */
       a.href=item.url;
       a.className="public-link";
-      a.addEventListener("click",()=>{
-        triggerAd();
+      a.addEventListener("click",(e)=>{
+        if(triggerAd()){
+          e.preventDefault();
+          setTimeout(()=>location.assign(item.url),100);
+        }
       });
       const name=document.createElement("span");
       name.textContent=item.name;
@@ -1103,7 +1126,7 @@ function renderGate(data,adsList,id){
         pass.input.value="";
         return;
       }
-      /* Mở quảng cáo tuần tự sang tab mới, link chính chuyển ngay ở tab hiện tại */
+      /* Mở 1 quảng cáo sang tab mới, link chính chuyển ngay ở tab hiện tại */
       triggerAd();
       status.textContent="Xác thực thành công!";
       status.className="message ok";
@@ -1114,8 +1137,11 @@ function renderGate(data,adsList,id){
       a.href=data.target;
       a.className="ad-button";
       a.textContent="NHẤN VÀO ĐÂY NẾU KHÔNG TỰ CHUYỂN";
-      a.addEventListener("click",()=>{
-        triggerAd();
+      a.addEventListener("click",(e)=>{
+        if(triggerAd()){
+          e.preventDefault();
+          setTimeout(()=>location.assign(data.target),100);
+        }
       });
       box.appendChild(a);
       setTimeout(()=>location.assign(data.target),1200);

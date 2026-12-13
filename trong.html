@@ -142,7 +142,7 @@ input, textarea, select {
   transition:.2s;
 }
 input { height:47px; }
-textarea { min-height:110px; resize:vertical; line-height:1.65; }
+textarea { min-height:96px; resize:vertical; line-height:1.65; }
 input:focus, textarea:focus, select:focus {
   border-color:var(--cyan);
   box-shadow:0 0 0 3px rgba(56, 189, 248, 0.16);
@@ -172,7 +172,7 @@ button:hover:not(:disabled), .action-btn:hover {
   transform:translateY(-2px);
   box-shadow:0 10px 24px rgba(0, 0, 0, 0.45);
 }
-button:active:not(:disabled) { transform:scale(.97); }
+button:active:not(:disabled), .action-btn:active { transform:scale(.97); }
 button:disabled { opacity:.5; cursor:not-allowed; }
 
 .primary { background:linear-gradient(120deg, #2563eb, #6366f1, #8b5cf6); }
@@ -184,6 +184,12 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 }
 .copy { background:linear-gradient(120deg, #0284c7, #2563eb); }
 .yt-btn { background:linear-gradient(120deg, #ef4444, #dc2626, #b91c1c); }
+.tt-btn {
+  background:linear-gradient(120deg, #090d16, #18181b);
+  border:1px solid rgba(34, 211, 238, 0.65);
+  box-shadow:0 0 18px rgba(244, 63, 94, 0.28), inset 0 1px 0 rgba(34, 211, 238, 0.4);
+}
+.extra-btn { background:linear-gradient(120deg, #0284c7, #0ea5e9); }
 .full { width:100%; margin-top:12px; }
 
 .tabs {
@@ -250,6 +256,21 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   padding:18px;
   margin:14px 0;
   animation:fade .35s ease both;
+}
+
+.sub-group {
+  margin-top:16px;
+  padding:14px;
+  border-radius:15px;
+  background:rgba(4, 9, 20, 0.72);
+  border:1px solid rgba(56, 189, 248, 0.22);
+}
+.sub-group-title {
+  font-size:11.5px;
+  font-weight:800;
+  color:#7dd3fc;
+  letter-spacing:.6px;
+  margin-bottom:4px;
 }
 
 .domain-bar {
@@ -372,22 +393,25 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   margin:0 auto 14px;
 }
 
+/* POPUP THÔNG BÁO CÓ VIDEO YOUTUBE + NÚT MẠNG XÃ HỘI */
 .modal-backdrop {
   position:fixed;
   inset:0;
   z-index:9999;
-  padding:18px;
+  padding:14px;
   display:flex;
   align-items:center;
   justify-content:center;
-  background:rgba(2, 5, 13, 0.8);
+  background:rgba(2, 5, 13, 0.84);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
 }
 .modal-box {
   width:100%;
-  max-width:420px;
-  padding:28px 22px 22px;
+  max-width:440px;
+  max-height:92vh;
+  overflow-y:auto;
+  padding:22px 18px 18px;
   border-radius:24px;
   background:linear-gradient(160deg, rgba(16, 26, 52, 0.98), rgba(8, 13, 27, 0.98));
   border:1px solid rgba(114, 181, 255, 0.45);
@@ -396,30 +420,48 @@ button:disabled { opacity:.5; cursor:not-allowed; }
   animation:modalPop .28s cubic-bezier(.16,1,.3,1) both;
 }
 .modal-icon {
-  width:56px;
-  height:56px;
-  margin:0 auto 14px;
-  border-radius:18px;
+  width:46px;
+  height:46px;
+  margin:0 auto 10px;
+  border-radius:15px;
   display:flex;
   align-items:center;
   justify-content:center;
-  font-size:26px;
+  font-size:22px;
   background:linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.28));
   border:1px solid rgba(125, 211, 252, 0.45);
 }
-.modal-title { font-size:18.5px; font-weight:800; color:#f8fafc; margin-bottom:10px; }
-.modal-msg {
-  padding:15px 16px;
+.modal-title { font-size:17.5px; font-weight:800; color:#f8fafc; margin-bottom:10px; }
+.modal-video-wrap {
+  position:relative;
+  width:100%;
+  padding-bottom:56.25%;
+  margin-bottom:12px;
   border-radius:15px;
+  overflow:hidden;
+  background:#000;
+  border:1px solid rgba(56, 189, 248, 0.42);
+  box-shadow:0 10px 28px rgba(0, 0, 0, 0.65);
+}
+.modal-video-wrap iframe {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  border:0;
+}
+.modal-msg {
+  padding:12px 14px;
+  border-radius:14px;
   background:rgba(5, 10, 22, 0.88);
   border:1px solid rgba(71, 98, 148, 0.38);
   color:#e2e8f0;
-  font-size:13.5px;
-  line-height:1.75;
+  font-size:13px;
+  line-height:1.65;
   white-space:pre-wrap;
-  margin-bottom:18px;
+  margin-bottom:14px;
 }
-.modal-actions { display:flex; flex-direction:column; gap:10px; }
+.modal-actions { display:flex; flex-direction:column; gap:9px; }
 
 @media(max-width:480px) {
   body { padding:12px; }
@@ -514,9 +556,14 @@ button:disabled { opacity:.5; cursor:not-allowed; }
     const DEFAULT_NOTICE = {
       enabled: true,
       title: "ỦNG HỘ TRỌNG MODS GAMES ❤️",
-      message: "Hãy đăng ký kênh và like video giúp ad có thêm động lực ra video nhé!",
-      btnText: "▶ ĐĂNG KÝ KÊNH NGAY",
-      btnUrl: ""
+      message: "Hãy xem video, đăng ký kênh YouTube và theo dõi TikTok giúp ad có thêm động lực ra video mới nhé!",
+      videoUrl: "",
+      ytText: "▶ ĐĂNG KÝ KÊNH YOUTUBE",
+      ytUrl: "",
+      ttText: "♪ THEO DÕI TIKTOK",
+      ttUrl: "",
+      extraText: "",
+      extraUrl: ""
     };
 
     function defaultPublicBase(){
@@ -550,6 +597,25 @@ button:disabled { opacity:.5; cursor:not-allowed; }
         const u = new URL(value);
         return u.protocol === "https:" || u.protocol === "http:";
       } catch(e) { return false; }
+    }
+
+    function extractYouTubeId(url){
+      if(!url) return "";
+      try {
+        const u = new URL(url.trim());
+        const host = u.hostname.replace(/^www\./, "").replace(/^m\./, "");
+        let id = "";
+        if(host === "youtu.be"){
+          id = u.pathname.split("/").filter(Boolean)[0] || "";
+        } else if(host === "youtube.com"){
+          if(u.pathname === "/watch") id = u.searchParams.get("v") || "";
+          else {
+            const parts = u.pathname.split("/").filter(Boolean);
+            if(["shorts", "embed", "live", "v"].includes(parts[0])) id = parts[1] || "";
+          }
+        }
+        return /^[a-zA-Z0-9_-]{6,20}$/.test(id) ? id : "";
+      } catch(e) { return ""; }
     }
 
     function message(text, type = "message"){
@@ -726,8 +792,13 @@ button:disabled { opacity:.5; cursor:not-allowed; }
             enabled: d.enabled !== false,
             title: d.title || DEFAULT_NOTICE.title,
             message: d.message || DEFAULT_NOTICE.message,
-            btnText: d.btnText || DEFAULT_NOTICE.btnText,
-            btnUrl: d.btnUrl || ""
+            videoUrl: d.videoUrl || "",
+            ytText: d.ytText || d.btnText || DEFAULT_NOTICE.ytText,
+            ytUrl: d.ytUrl || d.btnUrl || "",
+            ttText: d.ttText || DEFAULT_NOTICE.ttText,
+            ttUrl: d.ttUrl || "",
+            extraText: d.extraText || "",
+            extraUrl: d.extraUrl || ""
           };
         }
       } catch(e) {}
@@ -755,6 +826,20 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       title.textContent = notice.title || DEFAULT_NOTICE.title;
       box.appendChild(title);
 
+      let iframeEl = null;
+      const ytId = extractYouTubeId(notice.videoUrl);
+      if(ytId){
+        const vWrap = document.createElement("div");
+        vWrap.className = "modal-video-wrap";
+        iframeEl = document.createElement("iframe");
+        iframeEl.src = "https://www.youtube.com/embed/" + ytId + "?rel=0&playsinline=1";
+        iframeEl.title = "YouTube video";
+        iframeEl.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframeEl.allowFullscreen = true;
+        vWrap.appendChild(iframeEl);
+        box.appendChild(vWrap);
+      }
+
       const msg = document.createElement("div");
       msg.className = "modal-msg";
       msg.textContent = notice.message || DEFAULT_NOTICE.message;
@@ -763,27 +848,52 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       const actions = document.createElement("div");
       actions.className = "modal-actions";
 
-      if(validURL(notice.btnUrl)){
-        const subBtn = document.createElement("a");
-        subBtn.href = notice.btnUrl;
-        subBtn.target = "_blank";
-        subBtn.rel = "noopener noreferrer";
-        subBtn.className = "action-btn yt-btn";
-        subBtn.textContent = notice.btnText || "▶ ĐĂNG KÝ KÊNH NGAY";
-        actions.appendChild(subBtn);
+      if(validURL(notice.ytUrl)){
+        const ytBtn = document.createElement("a");
+        ytBtn.href = notice.ytUrl;
+        ytBtn.target = "_blank";
+        ytBtn.rel = "noopener noreferrer";
+        ytBtn.className = "action-btn yt-btn";
+        ytBtn.textContent = notice.ytText || "▶ ĐĂNG KÝ KÊNH YOUTUBE";
+        actions.appendChild(ytBtn);
+      }
+
+      if(validURL(notice.ttUrl)){
+        const ttBtn = document.createElement("a");
+        ttBtn.href = notice.ttUrl;
+        ttBtn.target = "_blank";
+        ttBtn.rel = "noopener noreferrer";
+        ttBtn.className = "action-btn tt-btn";
+        ttBtn.textContent = notice.ttText || "♪ THEO DÕI TIKTOK";
+        actions.appendChild(ttBtn);
+      }
+
+      if(validURL(notice.extraUrl)){
+        const exBtn = document.createElement("a");
+        exBtn.href = notice.extraUrl;
+        exBtn.target = "_blank";
+        exBtn.rel = "noopener noreferrer";
+        exBtn.className = "action-btn extra-btn";
+        exBtn.textContent = notice.extraText || "🌐 XEM THÊM";
+        actions.appendChild(exBtn);
+      }
+
+      function closeModal(){
+        if(iframeEl) iframeEl.src = "";
+        backdrop.remove();
       }
 
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
       closeBtn.className = "primary";
       closeBtn.textContent = "ĐÃ HIỂU • TIẾP TỤC";
-      closeBtn.onclick = () => backdrop.remove();
+      closeBtn.onclick = closeModal;
       actions.appendChild(closeBtn);
 
       box.appendChild(actions);
       backdrop.appendChild(box);
       backdrop.addEventListener("click", (e) => {
-        if(e.target === backdrop) backdrop.remove();
+        if(e.target === backdrop) closeModal();
       });
       document.body.appendChild(backdrop);
     }
@@ -855,7 +965,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 
       const note = document.createElement("div");
       note.className = "note";
-      note.textContent = "Bảng thông báo này sẽ tự động hiện lên ngay khi khách mới vào Link Tải hoặc Link Sao Chép. Trang Mật Khẩu sẽ không hiện bảng này.";
+      note.textContent = "Bảng thông báo này sẽ tự động hiện lên kèm video YouTube và các nút kênh khi khách mới vào Link Tải hoặc Link Sao Chép.";
       card.appendChild(note);
 
       const swRow = document.createElement("div");
@@ -874,11 +984,37 @@ button:disabled { opacity:.5; cursor:not-allowed; }
       card.appendChild(swRow);
 
       const titleField = field("TIÊU ĐỀ BẢNG THÔNG BÁO", "Nhập tiêu đề...", "text", current.title);
+      const videoUrlField = field("LINK VIDEO YOUTUBE PHÁT TRỰC TIẾP TRONG BẢNG (TÙY CHỌN)", "https://youtu.be/... hoặc https://youtube.com/watch?v=...", "url", current.videoUrl);
       const msgField = textField("NỘI DUNG LỜI NHẮN", "Nhập lời nhắn gửi tới người dùng...", current.message);
-      const btnTextField = field("TÊN NÚT KÊNH / VIDEO (TÙY CHỌN)", "VD: ▶ ĐĂNG KÝ KÊNH NGAY", "text", current.btnText);
-      const btnUrlField = field("LINK KÊNH YOUTUBE / TIKTOK / VIDEO (TÙY CHỌN)", "https://youtube.com/@...", "url", current.btnUrl);
 
-      card.append(titleField.wrap, msgField.wrap, btnTextField.wrap, btnUrlField.wrap);
+      card.append(titleField.wrap, videoUrlField.wrap, msgField.wrap);
+
+      // Nhóm nút YouTube
+      const ytGroup = document.createElement("div");
+      ytGroup.className = "sub-group";
+      ytGroup.innerHTML = `<div class="sub-group-title">🔴 NÚT YOUTUBE / ĐĂNG KÝ KÊNH</div>`;
+      const ytTextField = field("TÊN NÚT YOUTUBE", "▶ ĐĂNG KÝ KÊNH YOUTUBE", "text", current.ytText);
+      const ytUrlField = field("LINK KÊNH HOẶC VIDEO YOUTUBE", "https://youtube.com/@...", "url", current.ytUrl);
+      ytGroup.append(ytTextField.wrap, ytUrlField.wrap);
+      card.appendChild(ytGroup);
+
+      // Nhóm nút TikTok
+      const ttGroup = document.createElement("div");
+      ttGroup.className = "sub-group";
+      ttGroup.innerHTML = `<div class="sub-group-title">🎵 NÚT TIKTOK</div>`;
+      const ttTextField = field("TÊN NÚT TIKTOK", "♪ THEO DÕI TIKTOK", "text", current.ttText);
+      const ttUrlField = field("LINK KÊNH TIKTOK", "https://www.tiktok.com/@...", "url", current.ttUrl);
+      ttGroup.append(ttTextField.wrap, ttUrlField.wrap);
+      card.appendChild(ttGroup);
+
+      // Nhóm nút phụ thêm
+      const exGroup = document.createElement("div");
+      exGroup.className = "sub-group";
+      exGroup.innerHTML = `<div class="sub-group-title">🌐 NÚT PHỤ THÊM (ZALO / FACEBOOK / DISCORD - TÙY CHỌN)</div>`;
+      const exTextField = field("TÊN NÚT PHỤ", "VD: 💬 NHÓM ZALO GIAO LƯU", "text", current.extraText);
+      const exUrlField = field("LINK NÚT PHỤ", "https://...", "url", current.extraUrl);
+      exGroup.append(exTextField.wrap, exUrlField.wrap);
+      card.appendChild(exGroup);
 
       const status = message("");
       card.appendChild(status);
@@ -890,16 +1026,40 @@ button:disabled { opacity:.5; cursor:not-allowed; }
         showPreviewModal({
           enabled: swInput.checked,
           title: titleField.input.value.trim() || DEFAULT_NOTICE.title,
+          videoUrl: videoUrlField.input.value.trim(),
           message: msgField.input.value.trim() || DEFAULT_NOTICE.message,
-          btnText: btnTextField.input.value.trim() || DEFAULT_NOTICE.btnText,
-          btnUrl: btnUrlField.input.value.trim()
+          ytText: ytTextField.input.value.trim() || DEFAULT_NOTICE.ytText,
+          ytUrl: ytUrlField.input.value.trim(),
+          ttText: ttTextField.input.value.trim() || DEFAULT_NOTICE.ttText,
+          ttUrl: ttUrlField.input.value.trim(),
+          extraText: exTextField.input.value.trim(),
+          extraUrl: exUrlField.input.value.trim()
         });
       }, row);
 
       const saveBtn = button("✓ LƯU THÔNG BÁO", "success", async () => {
-        const urlVal = btnUrlField.input.value.trim();
-        if(urlVal && !validURL(urlVal)){
-          status.textContent = "Link kênh/video không hợp lệ (cần bắt đầu bằng https://).";
+        const vUrl = videoUrlField.input.value.trim();
+        const yUrl = ytUrlField.input.value.trim();
+        const tUrl = ttUrlField.input.value.trim();
+        const eUrl = exUrlField.input.value.trim();
+
+        if(vUrl && !extractYouTubeId(vUrl)){
+          status.textContent = "Link video YouTube nhúng không đúng định dạng video (cần dạng youtu.be/... hoặc youtube.com/watch?v=...).";
+          status.className = "message error";
+          return;
+        }
+        if(yUrl && !validURL(yUrl)){
+          status.textContent = "Link nút YouTube không hợp lệ (cần bắt đầu bằng https://).";
+          status.className = "message error";
+          return;
+        }
+        if(tUrl && !validURL(tUrl)){
+          status.textContent = "Link nút TikTok không hợp lệ (cần bắt đầu bằng https://).";
+          status.className = "message error";
+          return;
+        }
+        if(eUrl && !validURL(eUrl)){
+          status.textContent = "Link nút phụ không hợp lệ (cần bắt đầu bằng https://).";
           status.className = "message error";
           return;
         }
@@ -909,6 +1069,7 @@ button:disabled { opacity:.5; cursor:not-allowed; }
           status.className = "message error";
           return;
         }
+
         saveBtn.disabled = true;
         status.textContent = "Đang lưu cấu hình...";
         status.className = "message";
@@ -917,12 +1078,17 @@ button:disabled { opacity:.5; cursor:not-allowed; }
             isSystemNotice: true,
             enabled: swInput.checked,
             title: titleField.input.value.trim() || DEFAULT_NOTICE.title,
+            videoUrl: vUrl,
             message: msgVal,
-            btnText: btnTextField.input.value.trim() || DEFAULT_NOTICE.btnText,
-            btnUrl: urlVal,
+            ytText: ytTextField.input.value.trim() || DEFAULT_NOTICE.ytText,
+            ytUrl: yUrl,
+            ttText: ttTextField.input.value.trim() || DEFAULT_NOTICE.ttText,
+            ttUrl: tUrl,
+            extraText: exTextField.input.value.trim(),
+            extraUrl: eUrl,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
-          status.textContent = "✓ Đã lưu bảng thông báo thành công!";
+          status.textContent = "✓ Đã lưu bảng thông báo, video và các nút thành công!";
           status.className = "message ok";
         } catch(e) {
           status.textContent = errorText(e);
